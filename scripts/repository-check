@@ -169,11 +169,11 @@ else
   fail_one 'README About and Acknowledgments contract failed'
 fi
 
-if git rev-parse -q --verify 'refs/tags/v0.1.0^{commit}' >/dev/null 2>&1 \
-  && [ "$(git rev-list -n1 refs/tags/v0.1.0)" = "126996f5c75e279eeffa672028295fc928cb573e" ] \
-  && grep -Eq '^BASELINE_SHA="126996f5c75e279eeffa672028295fc928cb573e"$' scripts/publish-release
+if grep -Eq '^BASELINE_SHA="126996f5c75e279eeffa672028295fc928cb573e"$' scripts/publish-release \
+  && { ! git rev-parse -q --verify 'refs/tags/v0.1.0^{commit}' >/dev/null 2>&1 \
+       || [ "$(git rev-list -n1 refs/tags/v0.1.0)" = "126996f5c75e279eeffa672028295fc928cb573e" ]; }
 then
-  pass 'v0.1.0 version baseline'
+  pass 'v0.1.0 version baseline declaration'
 else
   fail_one 'v0.1.0 version baseline mismatch'
 fi

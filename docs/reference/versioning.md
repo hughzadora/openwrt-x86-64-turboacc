@@ -28,8 +28,10 @@ model; the repository owns its own checks and artifact names.
 `v26.12`, `v26.12.2`, and `v26.12.3` are immutable calendar-tagged firmware
 releases published from `a7edd5f72f5de58cfa8aca888ffd30d5b537e81d` before the
 linear `v0.1.N` scheme was adopted. They remain unchanged for download
-compatibility and are not part of the `v0.1.N` first-parent sequence. New
-releases use `v0.1.N` only; calendar tags are not created again.
+compatibility and are not part of the `v0.1.N` first-parent sequence. A draft
+`v26.12.4` release also exists from the same commit; it is unpublished and
+awaits the Owner's decision. New releases use `v0.1.N` only; calendar tags are
+not created again.
 
 ## Candidate identity
 

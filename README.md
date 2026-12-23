@@ -62,7 +62,7 @@ A successful build proves compilation and artifact collection. It does not prove
 
 ## Versioning and releases
 
-Releases follow the linear `v0.1.N` sequence from the immutable `v0.1.0` baseline (`126996f5c75e279eeffa672028295fc928cb573e`): each accepted first-parent commit on `main` produces the next version and one immutable GitHub Release with `SHA256SUMS.txt` and `provenance.json`. The version is derived from the build manifest's `repo_sha`, which must also have a successful hosted `CI` run on `main`. Historical calendar-tagged firmware releases (`v26.12`, `v26.12.2`, `v26.12.3`) remain unchanged for download compatibility. See [Versioning and release contract](docs/reference/versioning.md) and [Rill Standard adoption](docs/reference/standard.md).
+Releases follow the linear `v0.1.N` sequence from the immutable `v0.1.0` baseline (`126996f5c75e279eeffa672028295fc928cb573e`): each accepted first-parent commit on `main` produces the next version and one immutable GitHub Release with `SHA256SUMS.txt` and `provenance.json`. The version is derived from the build manifest's `repo_sha`, which must also have a successful hosted `CI` run on `main`. Historical calendar-tagged firmware releases (`v26.12`, `v26.12.2`, `v26.12.3`, plus draft `v26.12.4`) remain unchanged for download compatibility. See [Versioning and release contract](docs/reference/versioning.md) and [Rill Standard adoption](docs/reference/standard.md).
 
 ## Repository map
 
