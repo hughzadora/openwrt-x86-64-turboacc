@@ -1,0 +1,21 @@
+# Build and Release Scripts
+
+Navigation: [Documentation portal](../docs/README.md) · [README](../README.md)
+
+| Script | Responsibility |
+| --- | --- |
+| `build-firmware` | Resolve the OpenWrt source lock, prepare feeds, install vendored TurboACC inputs, seed x86-64 configuration, compile, verify artifacts, and write a manifest. `--prepare-only` stops before compilation. |
+| `install-turboacc.sh` | Copy the vendored TurboACC overlay into a source tree under this repository's ignored `build/` directory and verify installed files. |
+| `generate-config-seed.sh` | Authoritative non-default x86-64 generic target and package selections. |
+| `publish-release` | Check collected artifacts and manifest provenance, then publish an immutable GitHub Release. `--dry-run` stages and checks inputs without publishing. |
+| `repository-check` | Run required-file, shell/Python syntax, executable-bit, pinned Action, formatting, and Markdown link checks. |
+| `check-format` | Check tracked text files for CRLF, missing final newline, missing files, and trailing whitespace. |
+| `check-links` | Check relative Markdown paths and heading anchors without following links outside the repository. |
+| `commit-msg-check` | Validate one Conventional Commit message with non-empty `Why:` and `How:` sections. |
+| `commit-policy-check` | Validate commit messages in a Git revision range. |
+| `commit-policy-ci` | Select the appropriate commit range for hosted pull request or push events. |
+| `pull-request-check` | Require an issue reference plus `## Summary` and `## Validation` sections. |
+
+The native Git hook `.githooks/commit-msg` delegates to `commit-msg-check`. Enable it with `git config core.hooksPath .githooks`. Hosted CI runs the same project-native checks.
+
+Generated source and build state belong under ignored `build/`. Keep release publication separate from local compilation and do not overwrite an existing release tag.

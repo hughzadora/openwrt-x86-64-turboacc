@@ -1,0 +1,26 @@
+# Local build state: upstream source, build trees, collected outputs.
+/build/
+
+# Downloaded artifacts kept for local verification.
+firmware-*/
+
+# Legacy helper is not part of the vendored, executed integration overlay.
+/patches/turboacc/add_turboacc.sh
+
+# Agent harness local state.
+.pi/
+.claude/
+
+# Editor and OS temporary files.
+.DS_Store
+*.swp
+*.swo
+*~
+
+# Logs.
+*.log
+build.log
+
+# Firmware binaries are release/build outputs, not source state.
+*.bin
+*.img

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Validate commit messages for the current hosted event.
+set -eu
+[ "$#" -eq 3 ] || exit 2
+EVENT_NAME=$1
+BASE_REF=$2
+BEFORE_SHA=$3
+if [ "$EVENT_NAME" = pull_request ]; then
+  git fetch --no-tags origin "$BASE_REF"
+  exec ./scripts/commit-policy-check FETCH_HEAD..HEAD
+fi
+if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BEFORE_SHA^{commit}" 2>/dev/null && git merge-base --is-ancestor "$BEFORE_SHA" HEAD; then
+  exec ./scripts/commit-policy-check "$BEFORE_SHA..HEAD"
+fi
+exec ./scripts/commit-policy-check HEAD

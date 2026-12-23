@@ -1,0 +1,62 @@
+name: CI
+
+# One control branch (`main`) selects the OpenWrt mainline source channel;
+# there are no parallel long-lived repository branches.
+#
+# Firmware compilation does not run here. Automatic Actions firmware builds
+# are retired: the debug cycle was too long for the maintainer's workflow.
+# Firmware is built locally with `scripts/build-firmware` and published with
+# `scripts/publish-release`. CI keeps only the cheap project-native gates,
+# which finish in seconds on every PR and push.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: Repository gates (cheap)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+      - name: Project-native validation
+        run: ./scripts/repository-check
+      - name: Patch ledger consistency
+        run: |
+          set -eu
+          [ -f patches/README.md ]
+          [ -f patches/VERIFIED_COMMIT ]
+          sha=$(grep -E '^[0-9a-f]+$' patches/VERIFIED_COMMIT | head -n1)
+          [ "${#sha}" -eq 40 ]
+      - name: Entrypoint contract
+        run: ./scripts/build-firmware --help | grep -q -- '--prepare-only'
+      - name: Unsupported channel rejected
+        run: |
+          if ./scripts/build-firmware --channel openwrt-24.10 --prepare-only >/dev/null 2>&1; then
+            echo "unsupported openwrt-24.10 channel was accepted" >&2
+            exit 1
+          fi
+
+  commit-policy:
+    name: Commit policy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate commit messages
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: ./scripts/commit-policy-ci "$EVENT_NAME" "$BASE_REF" "$BEFORE_SHA"

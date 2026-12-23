@@ -1,0 +1,10 @@
+#!/bin/sh
+# Git commit-msg hook: enforce the repository commit policy locally.
+# Enable with: git config core.hooksPath .githooks
+set -eu
+
+ROOT=$(git rev-parse --show-toplevel)
+if git rev-parse -q --verify MERGE_HEAD >/dev/null 2>&1; then
+  exit 0
+fi
+exec "$ROOT/scripts/commit-msg-check" "$1"
