@@ -1,7 +1,8 @@
 name: CI
 
-# One control branch (`main`) selects the OpenWrt mainline source channel;
-# there are no parallel long-lived repository branches.
+# One control branch (`main`) selects the locked OpenWrt 25.12 stable source
+# channel pinned in `patches/VERIFIED_COMMIT`; there are no parallel
+# long-lived repository branches.
 #
 # Firmware compilation does not run here. Automatic Actions firmware builds
 # are retired: the debug cycle was too long for the maintainer's workflow.

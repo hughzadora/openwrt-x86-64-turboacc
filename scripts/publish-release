@@ -63,7 +63,14 @@ for ch in $CHANNELS; do
         exit 1
     }
 
-    image=$(find "$out" -maxdepth 1 -name "$ch-*-x86-64-generic-*combined*.img.gz" -print -quit)
+    image=""
+    if [ -f "$out/artifacts.txt" ]; then
+        while IFS= read -r asset; do
+            case "$asset" in
+                "$ch"-*-x86-64-generic-*combined*.img.gz) image="$out/$asset"; break ;;
+            esac
+        done < "$out/artifacts.txt"
+    fi
     [ -n "$image" ] && [ -f "$image" ] || {
         echo "error: $ch combined image missing under $out" >&2
         exit 1
@@ -79,13 +86,13 @@ for ch in $CHANNELS; do
         exit 1
     fi
 
-    for f in "$out"/"$ch"-*; do
-        [ -f "$f" ] || continue
-        case "$f" in
-            *.build.log) continue ;;
+    while IFS= read -r asset; do
+        [ -n "$asset" ] || continue
+        case "$asset" in
+            "$ch"-*) cp "$out/$asset" "$STAGE/" ;;
+            *) echo "error: invalid artifact entry in $out/artifacts.txt: $asset" >&2; exit 1 ;;
         esac
-        cp "$f" "$STAGE/"
-    done
+    done < "$out/artifacts.txt"
     cp "$manifest" "$STAGE/manifest-$ch.json"
     echo "ok: $ch assets staged ($(manifest_field "$manifest" upstream_sha))"
 done

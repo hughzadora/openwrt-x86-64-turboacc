@@ -166,6 +166,9 @@ fi
 
 # ---- build ---------------------------------------------------------
 command -v make >/dev/null || die "make is required for the build stage"
+# Do not let a stale package artifact satisfy collection after a failed or
+# partially completed package build.
+find "$SOURCE_DIR/bin/packages" -type f -name 'luci-app-turboacc*.apk' -delete 2>/dev/null || true
 log "compiling firmware (jobs=$JOBS)"
 mkdir -p "$(dirname "$OUTPUT_DIR-build.log")" "$OUTPUT_DIR"
 make -j"$JOBS" V=s 2>&1 | tee "$OUTPUT_DIR-build.log" || die "firmware build failed"
@@ -237,8 +240,7 @@ BUILT_AT="$(date -u +%FT%TZ)"
     done < "$OUTPUT_DIR/artifacts.txt"
     printf '  ]\n}\n'
 } > "$OUTPUT_DIR/build-manifest.json"
-(cd "$OUTPUT_DIR" && sha256sum stable-* build-manifest.json > SHA256SUMS.txt)
-rm -f "$OUTPUT_DIR/artifacts.txt"
+(cd "$OUTPUT_DIR" && { while IFS= read -r name; do [ -n "$name" ] && sha256sum "$name"; done < artifacts.txt; sha256sum build-manifest.json; } > SHA256SUMS.txt)
 mv "$OUTPUT_DIR-build.log" "$OUTPUT_DIR/build.log"
 
 log "done: $(ls "$OUTPUT_DIR" | tr '\n' ' ')"

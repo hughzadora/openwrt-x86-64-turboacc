@@ -67,7 +67,10 @@ do
       *) version_key=PKG_VERSION ;;
     esac
     package_version=$(sed -n "s/^${version_key}:=//p" "$SOURCE_DIR/$source_rel/Makefile" | head -n1 | tr -d '[:space:]')
-    [ -n "$package_version" ] || continue
+    [ -n "$package_version" ] || {
+      printf 'FAIL: %s missing %s for versioned TurboACC patch selection\n' "$source_rel" "$version_key" >&2
+      exit 1
+    }
     [ "$(printf '%s\n%s\n' "$candidate_version" "$package_version" | sort -V | head -n1)" = "$candidate_version" ] || continue
     selected_version=${selected_version:-}
     if [ -z "$selected_version" ] || [ "$(printf '%s\n%s\n' "$selected_version" "$candidate_version" | sort -V | tail -n1)" = "$candidate_version" ]; then
