@@ -34,7 +34,11 @@ For preparation or configuration changes, run `--prepare-only`. For changes affe
 
 ## Release and recovery
 
-`scripts/publish-release --dry-run` validates collected assets and manifest provenance without publishing. The normal release command publishes an immutable GitHub Release. Never overwrite an existing tag. Preserve the source manifest and SHA-256 checksums with every release.
+`scripts/publish-release --dry-run` validates collected assets, the
+`v0.1.0`-based linear version sequence, hosted CI on the exact candidate, and
+manifest provenance without publishing. The normal release command publishes
+an immutable GitHub Release with `SHA256SUMS.txt` and `provenance.json`. Never
+overwrite an existing tag. See [Versioning and release contract](../reference/versioning.md).
 
 A release records build provenance. It does not establish boot, upgrade, hardware compatibility, or recovery acceptance. Validate on the intended hardware before treating the image as accepted.
 

@@ -31,6 +31,8 @@ for f in \
   docs/operations/home-router.md \
   docs/reference/router-state.md \
   docs/reference/delivery-metrics.md \
+  docs/reference/versioning.md \
+  docs/reference/standard.md \
   patches/README.md \
   patches/VERIFIED_COMMIT \
   scripts/build-firmware \
@@ -146,6 +148,34 @@ if [ "$have_python" -eq 1 ] && [ -x scripts/check-links ] && ./scripts/check-lin
   pass 'relative Markdown links'
 else
   fail_one 'link check failed'
+fi
+
+if [ "$have_python" -eq 1 ] && python3 - <<'PY'
+import re, sys
+text = open('README.md', encoding='utf-8').read()
+headings = re.findall(r'(?m)^##\s+(.+?)\s*$', text)
+for required in ('About', 'Acknowledgments'):
+    if required not in headings:
+        print(f'FAIL: README.md missing ## {required}', file=sys.stderr)
+        sys.exit(1)
+    match = re.search(r'(?ms)^##\s+' + required + r'\s*$\n(.*?)(?=^##\s|\Z)', text)
+    if not match or not match.group(1).strip():
+        print(f'FAIL: README.md ## {required} is empty', file=sys.stderr)
+        sys.exit(1)
+PY
+then
+  pass 'README About and Acknowledgments contract'
+else
+  fail_one 'README About and Acknowledgments contract failed'
+fi
+
+if grep -Eq '^BASELINE_SHA="126996f5c75e279eeffa672028295fc928cb573e"$' scripts/publish-release \
+  && { ! git rev-parse -q --verify 'refs/tags/v0.1.0^{commit}' >/dev/null 2>&1 \
+       || [ "$(git rev-list -n1 refs/tags/v0.1.0)" = "126996f5c75e279eeffa672028295fc928cb573e" ]; }
+then
+  pass 'v0.1.0 version baseline declaration'
+else
+  fail_one 'v0.1.0 version baseline mismatch'
 fi
 
 if [ "$fail" -ne 0 ]; then

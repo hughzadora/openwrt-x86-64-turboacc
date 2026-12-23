@@ -12,6 +12,8 @@ This map points to the owner of each responsibility and the right next step.
 | [docs/operations/home-router.md](docs/operations/home-router.md) | Generic install, first boot, and recovery guidance | Install or recover firmware |
 | [docs/reference/router-state.md](docs/reference/router-state.md) | Target, hardware, and evidence boundaries | Check supported target limits |
 | [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery evidence record shape | Record a substantive delivery |
+| [docs/reference/versioning.md](docs/reference/versioning.md) | `v0.1.0` baseline, linear version sequence, and release checks | Version or publish a release |
+| [docs/reference/standard.md](docs/reference/standard.md) | Installed Rill Standard v0.1.42 adoption and contract mapping | Audit Rill-driven engineering contracts |
 
 ## Build and integration
 

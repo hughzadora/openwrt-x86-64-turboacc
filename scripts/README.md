@@ -7,7 +7,7 @@ Navigation: [Documentation portal](../docs/README.md) · [README](../README.md)
 | `build-firmware` | Resolve the OpenWrt 25.12 release lock, prepare pinned feeds, install selected third-party packages and vendored integrations, seed x86-64 configuration, compile, verify artifacts, and write a manifest. `--prepare-only` stops before compilation. |
 | `install-turboacc.sh` | Copy the kernel and package-version matched TurboACC overlay into an OpenWrt source tree under ignored `build/`. |
 | `generate-config-seed.sh` | Authoritative non-default x86-64 generic target and package selections. |
-| `publish-release` | Check collected artifacts and manifest provenance, then publish an immutable GitHub Release. `--dry-run` stages and checks inputs without publishing. |
+| `publish-release` | Check artifact provenance, hosted CI, and the `v0.1.0`-based linear version sequence, then publish an immutable GitHub Release with `provenance.json`. `--dry-run` stages and checks inputs without publishing. |
 | `repository-check` | Run required-file, shell/Python syntax, executable-bit, pinned Action, formatting, and Markdown link checks. |
 | `check-format` | Check tracked text files for CRLF, missing final newline, missing files, and trailing whitespace. |
 | `check-links` | Check relative Markdown paths and heading anchors without following links outside the repository. |

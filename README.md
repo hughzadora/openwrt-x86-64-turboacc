@@ -10,9 +10,12 @@ A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems. The ima
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
 - [Build outputs](#build-outputs)
+- [Versioning and releases](#versioning-and-releases)
 - [Repository map](#repository-map)
+- [About](#about)
 - [Development](#development)
 - [License](#license)
+- [Acknowledgments](#acknowledgments)
 
 ## What it builds
 
@@ -57,9 +60,17 @@ Publish an immutable GitHub Release only after reviewing the artifacts and their
 
 A successful build proves compilation and artifact collection. It does not prove that an image boots or updates correctly on every x86-64 machine.
 
+## Versioning and releases
+
+Releases follow the linear `v0.1.N` sequence from the immutable `v0.1.0` baseline (`126996f5c75e279eeffa672028295fc928cb573e`): each accepted first-parent commit on `main` produces the next version and one immutable GitHub Release with `SHA256SUMS.txt` and `provenance.json`. The version is derived from the build manifest's `repo_sha`, which must also have a successful hosted `CI` run on `main`. Historical calendar-tagged firmware releases (`v26.12`, `v26.12.2`, `v26.12.3`, plus draft `v26.12.4`) remain unchanged for download compatibility. See [Versioning and release contract](docs/reference/versioning.md) and [Rill Standard adoption](docs/reference/standard.md).
+
 ## Repository map
 
 See [INDEX.md](INDEX.md) for ownership, navigation, configuration, validation, and recovery pointers.
+
+## About
+
+This repository is a thin, pinned integration layer over upstream OpenWrt 25.12 stable rather than a fork of OpenWrt source. It owns the build contract, feed and third-party revision locks, configuration seed, validation gates, and release provenance; upstream source and generated build state stay outside tracked files. It is Rill-driven under the installed [Rill Standard v0.1.42](docs/reference/standard.md), with the Owner retaining product intent and physical hardware acceptance.
 
 ## Development
 
@@ -75,7 +86,7 @@ Commits use Conventional Commits and include non-empty `Why:` and `How:` body se
 
 The repository's build scripts, documentation, and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). Vendored TurboACC code declares GPL-3.0-only and MaoFan declares Apache-2.0. OpenWrt and other third-party components retain their upstream notices and licenses; this repository does not relicense them.
 
-## Acknowledgements
+## Acknowledgments
 
 Thanks to the upstream maintainers and contributors:
 
