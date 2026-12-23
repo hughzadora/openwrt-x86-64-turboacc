@@ -176,11 +176,11 @@ make -j"$JOBS" V=s 2>&1 | tee "$OUTPUT_DIR-build.log" || die "firmware build fai
 # ---- validate + record ---------------------------------------------
 TARGET_DIR="$SOURCE_DIR/$TARGET_DIR_REL"
 [ -d "$TARGET_DIR" ] || die "target dir missing: $TARGET_DIR"
-[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic-*combined*.img.gz' -print -quit)" ] || \
+[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f \( -name 'openwrt-x86-64-generic-*combined*.img.gz' -o -name 'openwrt-*-x86-64-generic-*combined*.img.gz' \) -print -quit)" ] || \
     die "combined x86/64 image missing (wrong target built?)"
-[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic-image*.iso' -print -quit)" ] || \
+[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f \( -name 'openwrt-x86-64-generic-image*.iso' -o -name 'openwrt-*-x86-64-generic-image*.iso' \) -print -quit)" ] || \
     die "x86/64 ISO image missing"
-UPSTREAM_MANIFEST="$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic.manifest' -print -quit)"
+UPSTREAM_MANIFEST="$(find "$TARGET_DIR" -maxdepth 1 -type f \( -name 'openwrt-x86-64-generic.manifest' -o -name 'openwrt-*-x86-64-generic.manifest' \) -print -quit)"
 [ -n "$UPSTREAM_MANIFEST" ] || die "x86/64 package manifest missing"
 for package in \
     luci-app-openclash luci-app-turboacc luci-theme-maofan \
@@ -193,10 +193,10 @@ done
 COLLECT_LIST="$(mktemp)"
 trap 'rm -f "$COLLECT_LIST"' EXIT
 find "$TARGET_DIR" -maxdepth 1 -type f \
-    \( -name 'openwrt-*-x86-64-generic-*combined*.img.gz' \
-       -o -name 'openwrt-*-x86-64-generic-image*.iso' \
-       -o -name 'openwrt-*-x86-64-generic-kernel.bin' \
-       -o -name 'openwrt-*-x86-64-generic.manifest' \) \
+    \( -name 'openwrt-x86-64-generic-*combined*.img.gz' -o -name 'openwrt-*-x86-64-generic-*combined*.img.gz' \
+       -o -name 'openwrt-x86-64-generic-image*.iso' -o -name 'openwrt-*-x86-64-generic-image*.iso' \
+       -o -name 'openwrt-x86-64-generic-kernel.bin' -o -name 'openwrt-*-x86-64-generic-kernel.bin' \
+       -o -name 'openwrt-x86-64-generic.manifest' -o -name 'openwrt-*-x86-64-generic.manifest' \) \
     -print >> "$COLLECT_LIST"
 TURBOACC_APK="$(find "$SOURCE_DIR/bin/packages" -type f -name 'luci-app-turboacc*.apk' -print -quit 2>/dev/null || true)"
 [ -n "$TURBOACC_APK" ] || die "luci-app-turboacc package missing"
