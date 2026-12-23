@@ -1,6 +1,2 @@
-# Static recovery lock for the OpenWrt main channel.
-#
-# Source revision verified by a full build in the original x86-64 workspace.
-# Advance only after a fresh preparation and full build succeed.
-# Build: r39687-dad8b7a101, OpenWrt commit dad8b7a1014e362f79dc80c8f76438d6b224a28b.
-dad8b7a1014e362f79dc80c8f76438d6b224a28b
+# OpenWrt v25.12.7 release commit; annotated tag object: 518da4126f057300c676aa27d5f722af57475eab
+9b2171e9c4934faed2e074f9075c26686b55b505

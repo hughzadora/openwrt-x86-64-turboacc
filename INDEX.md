@@ -21,7 +21,7 @@ This map points to the owner of each responsibility and the right next step.
 | [scripts/install-turboacc.sh](scripts/install-turboacc.sh) | Install the vendored overlay into an OpenWrt source tree under ignored `build/` | Inspect or validate TurboACC integration |
 | [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative non-default x86-64 generic target and package selections | Change image contents |
 | [scripts/publish-release](scripts/publish-release) | Check artifact provenance and publish an immutable release | Publish reviewed build output |
-| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | OpenWrt source revision lock | Review or advance the pinned source |
+| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | OpenWrt v25.12.7 source revision lock | Review or advance the pinned stable source |
 | [patches/README.md](patches/README.md) | Integration input ownership and update policy | Maintain build inputs |
 
 ## Agent, contribution, and security

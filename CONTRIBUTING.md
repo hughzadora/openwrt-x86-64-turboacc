@@ -2,7 +2,7 @@
 
 ## Scope
 
-Changes should preserve the supported OpenWrt `main` x86/64 generic build contract. For build-affecting changes, explain the user-visible result, source revision assumptions, and recovery implications. Update README or focused documentation when supported behavior changes.
+Changes should preserve the supported OpenWrt 25.12 stable x86/64 generic build contract. For build-affecting changes, explain the user-visible result, source revision assumptions, and recovery implications. Update README or focused documentation when supported behavior changes.
 
 ## Local workflow
 
@@ -17,7 +17,7 @@ Changes should preserve the supported OpenWrt `main` x86/64 generic build contra
 4. For build-contract changes, validate preparation when the required upstream inputs are available:
 
    ```sh
-   ./scripts/build-firmware --channel main --prepare-only
+   ./scripts/build-firmware --channel stable --prepare-only
    ```
 
 5. For changes that alter image contents or build behavior, perform a full build and record the exact source and repository revisions from the manifest.

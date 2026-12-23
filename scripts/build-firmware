@@ -4,19 +4,19 @@
 #
 # One entrypoint used by local Linux execution:
 #
-#   scripts/build-firmware --channel main
+#   scripts/build-firmware --channel stable
 #
-# Only the OpenWrt mainline snapshot channel is supported.
+# Only the locked OpenWrt 25.12 stable channel is supported.
 #
 # Stages: resolve -> prepare -> build -> validate -> record.
-# --prepare-only stops after defconfig: it validates the mainline contract
+# --prepare-only stops after defconfig: it validates the stable contract
 # (SHA resolution, feeds, TurboACC setup, config) without compiling and
 # needs only git/curl/standard shell plus the OpenWrt host prep tools the
 # setup script invokes.
 #
 # Conventions:
-#   --source-dir DIR   upstream tree location (default ./build/upstream-main)
-#   --output-dir DIR   collected assets + manifest (default ./build/out-main)
+#   --source-dir DIR   upstream tree location (default ./build/upstream-stable)
+#   --output-dir DIR   collected assets + manifest (default ./build/out-stable)
 #   --jobs N           make parallelism (default nproc)
 #   --upstream-sha SHA exact upstream SHA (default: static lock in
 #                      patches/VERIFIED_COMMIT)
@@ -34,7 +34,7 @@ PREPARE_ONLY=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
-        --channel) CHANNEL="${2:?--channel needs main}"; shift 2 ;;
+        --channel) CHANNEL="${2:?--channel needs stable}"; shift 2 ;;
         --channel=*) CHANNEL="${1#*=}"; shift ;;
         --source-dir) SOURCE_DIR="$2"; shift 2 ;;
         --source-dir=*) SOURCE_DIR="${1#*=}"; shift ;;
@@ -53,8 +53,8 @@ while [ $# -gt 0 ]; do
 done
 
 case "$CHANNEL" in
-    main) UPSTREAM_BRANCH="main" ;;
-    *) echo "error: --channel must be 'main' (OpenWrt mainline only)" >&2; exit 1 ;;
+    stable) UPSTREAM_BRANCH="openwrt-25.12" ;;
+    *) echo "error: --channel must be 'stable' (OpenWrt 25.12 only)" >&2; exit 1 ;;
 esac
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -72,20 +72,15 @@ SOURCE_DIR="$(realpath -m "$SOURCE_DIR")"
 OUTPUT_DIR="$(realpath -m "$OUTPUT_DIR")"
 
 # ---- resolve -------------------------------------------------------
-# Default: the explicit static recovery lock (patches/VERIFIED_COMMIT) for
-# mainline. Floating main drifts under downstream changes, so reproducibility
-# comes from the lock; --upstream-sha opts into an exact newer SHA explicitly.
-if [ -n "$UPSTREAM_SHA_ARG" ]; then
-    UPSTREAM_SHA="$UPSTREAM_SHA_ARG"
-    log "using explicit upstream SHA $UPSTREAM_SHA"
-elif LOCK_SHA="$(grep -vE '^[[:space:]]*(#|$)' "$ROOT/patches/VERIFIED_COMMIT" 2>/dev/null | head -n1 | tr -d '[:space:]')" && [ -n "$LOCK_SHA" ]; then
-    UPSTREAM_SHA="$LOCK_SHA"
-    log "using static recovery lock for main: $UPSTREAM_SHA"
-else
-    log "resolving upstream branch $UPSTREAM_BRANCH to floating HEAD"
-    UPSTREAM_SHA="$(git ls-remote "$UPSTREAM_URL" "$UPSTREAM_BRANCH" | awk '{print $1}')"
-    [ -n "$UPSTREAM_SHA" ] || die "could not resolve upstream $UPSTREAM_BRANCH"
+# Default: the official v25.12.7 commit in patches/VERIFIED_COMMIT.
+# Never resolve a floating branch HEAD: update the lock deliberately.
+LOCK_SHA="$(grep -vE '^[[:space:]]*(#|$)' "$ROOT/patches/VERIFIED_COMMIT" 2>/dev/null | head -n1 | tr -d '[:space:]')"
+[ -n "$LOCK_SHA" ] || die "stable source lock missing: patches/VERIFIED_COMMIT"
+if [ -n "$UPSTREAM_SHA_ARG" ] && [ "$UPSTREAM_SHA_ARG" != "$LOCK_SHA" ]; then
+    die "--upstream-sha must match the reviewed stable lock; update patches/VERIFIED_COMMIT instead"
 fi
+UPSTREAM_SHA="$LOCK_SHA"
+log "using static stable release lock: $UPSTREAM_SHA"
 case "$UPSTREAM_SHA" in
     *[^0-9a-f]* | ??????) die "unexpected upstream SHA: $UPSTREAM_SHA" ;;
 esac
@@ -113,11 +108,22 @@ fi
 [ "$(git -C "$SOURCE_DIR" rev-parse HEAD)" = "$UPSTREAM_SHA" ] || \
     die "source tree is not at resolved SHA"
 
-log "updating feeds"
+log "pinning official feeds and selecting third-party package inputs"
 cd "$SOURCE_DIR"
-[ -f feeds.conf ] || cp feeds.conf.default feeds.conf
+cp feeds.conf.default feeds.conf
+cat >> feeds.conf <<'FEEDS_EOF'
+src-git small_package https://github.com/kenzok8/small-package.git^2d75cb64aafb9ccd9ceba424d9aea3021255af83
+FEEDS_EOF
 ./scripts/feeds update -a || die "feeds update failed"
-./scripts/feeds install -a || die "feeds install failed"
+for package in luci-app-firewall luci-app-package-manager luci-app-tailscale-community luci-app-ttyd luci-app-upnp; do
+    ./scripts/feeds install -p luci "$package" || die "official LuCI package install failed: $package"
+done
+for package in tailscale ttyd miniupnpd-nftables; do
+    ./scripts/feeds install -p packages "$package" || die "official service package install failed: $package"
+done
+./scripts/feeds install -p small_package luci-app-openclash || die "OpenClash feed package installation failed"
+mkdir -p package/maofan
+cp -a "$ROOT/patches/maofan/files/package/maofan/luci-theme-maofan" package/maofan/
 
 log "installing vendored TurboACC integration"
 "$ROOT/scripts/install-turboacc.sh" "$ROOT" "$SOURCE_DIR" || die "vendored TurboACC installation failed"
@@ -135,14 +141,22 @@ bash "$ROOT/scripts/generate-config-seed.sh" || die "config seed failed"
 cat .config.seed >> .config
 rm -f .config.seed
 make defconfig || die "seeded defconfig failed"
-grep -q '^CONFIG_TARGET_x86_64_DEVICE_generic=y$' .config || \
-    die "x86/64 generic target not selected after defconfig"
-grep -q '^CONFIG_PACKAGE_luci-app-turboacc=y$' .config || \
-    die "TurboACC LuCI app not selected after defconfig"
-grep -q '^CONFIG_PACKAGE_kmod-nft-fullcone=y$' .config || \
-    die "fullcone NAT kernel module not selected after defconfig"
-grep -q '^CONFIG_PACKAGE_kmod-tcp-bbr=y$' .config || \
-    die "TCP BBR kernel module not selected after defconfig"
+for symbol in \
+    CONFIG_TARGET_x86_64_DEVICE_generic \
+    CONFIG_PACKAGE_luci-app-openclash \
+    CONFIG_PACKAGE_luci-app-turboacc \
+    CONFIG_PACKAGE_luci-theme-maofan \
+    CONFIG_PACKAGE_luci-app-tailscale-community \
+    CONFIG_PACKAGE_tailscale \
+    CONFIG_PACKAGE_ttyd \
+    CONFIG_PACKAGE_luci-app-ttyd \
+    CONFIG_PACKAGE_miniupnpd-nftables \
+    CONFIG_PACKAGE_luci-app-upnp \
+    CONFIG_PACKAGE_kmod-nft-fullcone \
+    CONFIG_PACKAGE_kmod-tcp-bbr
+do
+    grep -q "^${symbol}=y$" .config || die "required config symbol not selected: $symbol"
+done
 
 if [ "$PREPARE_ONLY" -eq 1 ]; then
     log "prepare-only: contract validated (resolve+prepare+defconfig), no compilation"
@@ -159,18 +173,27 @@ make -j"$JOBS" V=s 2>&1 | tee "$OUTPUT_DIR-build.log" || die "firmware build fai
 # ---- validate + record ---------------------------------------------
 TARGET_DIR="$SOURCE_DIR/$TARGET_DIR_REL"
 [ -d "$TARGET_DIR" ] || die "target dir missing: $TARGET_DIR"
-[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-x86-64-generic-*combined*.img.gz' -print -quit)" ] || \
+[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic-*combined*.img.gz' -print -quit)" ] || \
     die "combined x86/64 image missing (wrong target built?)"
-[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-x86-64-generic-image*.iso' -print -quit)" ] || \
+[ -n "$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic-image*.iso' -print -quit)" ] || \
     die "x86/64 ISO image missing"
+UPSTREAM_MANIFEST="$(find "$TARGET_DIR" -maxdepth 1 -type f -name 'openwrt-*-x86-64-generic.manifest' -print -quit)"
+[ -n "$UPSTREAM_MANIFEST" ] || die "x86/64 package manifest missing"
+for package in \
+    luci-app-openclash luci-app-turboacc luci-theme-maofan \
+    luci-app-tailscale-community tailscale ttyd luci-app-ttyd \
+    miniupnpd-nftables luci-app-upnp kmod-nft-fullcone kmod-tcp-bbr
+do
+    grep -q "^${package} - " "$UPSTREAM_MANIFEST" || die "built image manifest is missing required package: $package"
+done
 
 COLLECT_LIST="$(mktemp)"
 trap 'rm -f "$COLLECT_LIST"' EXIT
 find "$TARGET_DIR" -maxdepth 1 -type f \
-    \( -name 'openwrt-x86-64-generic-*combined*.img.gz' \
-       -o -name 'openwrt-x86-64-generic-image*.iso' \
-       -o -name 'openwrt-x86-64-generic-kernel.bin' \
-       -o -name 'openwrt-x86-64-generic.manifest' \) \
+    \( -name 'openwrt-*-x86-64-generic-*combined*.img.gz' \
+       -o -name 'openwrt-*-x86-64-generic-image*.iso' \
+       -o -name 'openwrt-*-x86-64-generic-kernel.bin' \
+       -o -name 'openwrt-*-x86-64-generic.manifest' \) \
     -print >> "$COLLECT_LIST"
 TURBOACC_APK="$(find "$SOURCE_DIR/bin/packages" -type f -name 'luci-app-turboacc*.apk' -print -quit 2>/dev/null || true)"
 [ -n "$TURBOACC_APK" ] || die "luci-app-turboacc package missing"
@@ -184,8 +207,6 @@ while IFS= read -r src; do
     printf '%s\n' "$name" >> "$OUTPUT_DIR/artifacts.txt"
 done < "$COLLECT_LIST"
 
-(cd "$OUTPUT_DIR" && sha256sum ./* > SHA256SUMS.txt)
-
 BUILT_AT="$(date -u +%FT%TZ)"
 {
     printf '{\n'
@@ -193,6 +214,16 @@ BUILT_AT="$(date -u +%FT%TZ)"
     printf '  "upstream_branch": "%s",\n' "$UPSTREAM_BRANCH"
     printf '  "upstream_sha": "%s",\n' "$UPSTREAM_SHA"
     printf '  "repo_sha": "%s",\n' "$REPO_SHA"
+    printf '  "feeds": {\n'
+    feed_list="packages luci routing telephony video small_package"
+    for feed in $feed_list; do
+        feed_sha="$(git -C "$SOURCE_DIR/feeds/$feed" rev-parse HEAD)"
+        if [ "$feed" = "small_package" ]; then comma=""; else comma=","; fi
+        printf '    "%s": "%s"%s\n' "$feed" "$feed_sha" "$comma"
+    done
+    printf '  },\n'
+    printf '  "turboacc_sha": "ae412f5dffb2199bdd6c0a02a7bcba31ae0e544e",\n'
+    printf '  "maofan_sha": "b462e42bf99ee4f79a8592eab0c0f06af734decb",\n'
     printf '  "built_at": "%s",\n' "$BUILT_AT"
     printf '  "artifacts": [\n'
     last="$(tail -n1 "$OUTPUT_DIR/artifacts.txt")"
@@ -206,6 +237,7 @@ BUILT_AT="$(date -u +%FT%TZ)"
     done < "$OUTPUT_DIR/artifacts.txt"
     printf '  ]\n}\n'
 } > "$OUTPUT_DIR/build-manifest.json"
+(cd "$OUTPUT_DIR" && sha256sum stable-* build-manifest.json > SHA256SUMS.txt)
 rm -f "$OUTPUT_DIR/artifacts.txt"
 mv "$OUTPUT_DIR-build.log" "$OUTPUT_DIR/build.log"
 

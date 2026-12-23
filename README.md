@@ -1,6 +1,6 @@
 # OpenWrt x86-64 TurboACC
 
-A reproducible OpenWrt mainline firmware build for generic x86-64 systems, with TurboACC, nftables Full Cone NAT, and TCP BBR selected. This repository contains the build contract and a vendored TurboACC integration overlay; `scripts/build-firmware` fetches the pinned OpenWrt source into ignored local build state.
+A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems. The image includes OpenClash, TurboACC, MaoFan as the default LuCI theme, Tailscale Community, ttyd, UPnP, nftables Full Cone NAT, and TCP BBR. Upstream source is fetched into ignored local build state.
 
 [GPL-2.0](LICENSE) · [Documentation](INDEX.md) · [Security](SECURITY.md)
 
@@ -16,9 +16,9 @@ A reproducible OpenWrt mainline firmware build for generic x86-64 systems, with 
 
 ## What it builds
 
-The supported target is OpenWrt `main`, x86/64, generic profile. The configuration includes LuCI with Simplified and Traditional Chinese translations, the TurboACC LuCI application, nftables Full Cone NAT, and TCP BBR. Both BIOS and EFI combined disk images and ISO images are collected when produced by upstream.
+The supported target is OpenWrt 25.12 stable, x86/64, generic profile. The OpenWrt v25.12.7 release and its official feed commits are pinned. The image selects OpenClash, TurboACC with Full Cone NAT support, the TCP BBR kernel module, MaoFan, Tailscale and its LuCI Community app, ttyd with its LuCI app, and the nftables UPnP daemon with its LuCI app. MaoFan is selected as the default LuCI theme on first boot. UPnP and ttyd are enabled on LAN; ttyd runs `/bin/login`. The Tailscale daemon is enabled without credentials or network enrollment; the owner must authorize the node after boot. OpenClash is installed and awaits a user supplied configuration. UPnP uses the package's secure mode. No management ports are opened on WAN.
 
-TurboACC packages and their kernel, firewall, nftables, iptables, and libnftnl patches are vendored under `patches/turboacc/files/` and installed by `scripts/install-turboacc.sh`. The build does not download or run the TurboACC setup script. The OpenWrt source is pinned by `patches/VERIFIED_COMMIT`; feed revisions are resolved by the OpenWrt feed tooling during preparation.
+TurboACC kernel patches match Linux 6.12, while firewall4, nftables, and libnftnl patches are selected by the versions in the locked OpenWrt source. Official feeds use the revisions recorded in the v25.12.7 source tree. OpenClash and MaoFan theme inputs are pinned separately; only the named packages are integrated from those projects.
 
 This build is for generic x86-64 hardware. Device compatibility, storage layout, NIC support, and firmware update behavior depend on the actual system. Keep a recovery path and verify the target before writing an image to a disk.
 
@@ -35,19 +35,18 @@ This build is for generic x86-64 hardware. Device compatibility, storage layout,
 git clone https://github.com/hughzadora/openwrt-x86-64-turboacc.git
 cd openwrt-x86-64-turboacc
 
-# Resolve and prepare the pinned OpenWrt source, update feeds, install TurboACC,
-# and validate the config without compiling.
-./scripts/build-firmware --channel main --prepare-only
+# Prepare pinned OpenWrt stable source, feeds, integration, and config.
+./scripts/build-firmware --channel stable --prepare-only
 
-# Build firmware and collect images, checksums, and a provenance manifest.
-./scripts/build-firmware --channel main
+# Build firmware and collect images, checksums, and provenance.
+./scripts/build-firmware --channel stable
 ```
 
-The first command prepares `build/upstream-main/`; generated source and build data stay under ignored `build/`. A successful preparation reports the upstream and repository commit IDs. A full build can take hours.
+The first command prepares `build/upstream-stable/`; generated source and build data stay under ignored `build/`. A full build can take hours.
 
 ## Build outputs
 
-Collected artifacts are written to `build/out-main/`. Filenames are prefixed with `main-`. The output contains BIOS and EFI combined images, ISO images, the kernel image, the target manifest, `SHA256SUMS.txt`, and `build-manifest.json`. The manifest records the exact OpenWrt commit, repository commit, build time, and artifacts.
+Collected artifacts are written to `build/out-stable/` with the `stable-` prefix. The output contains upstream produced BIOS and EFI combined images, ISO images, the kernel image, target manifest, `SHA256SUMS.txt`, and `build-manifest.json`. The manifest records the exact OpenWrt commit, repository commit, build time, and artifacts.
 
 Publish an immutable GitHub Release only after reviewing the artifacts and their checksums:
 
@@ -74,8 +73,15 @@ Commits use Conventional Commits and include non-empty `Why:` and `How:` body se
 
 ## License
 
-The repository's build scripts, documentation, and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). OpenWrt source and third-party TurboACC material remain subject to their respective upstream notices and licenses. No change in this repository relicenses those upstream works.
+The repository's build scripts, documentation, and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). Vendored TurboACC code declares GPL-3.0-only and MaoFan declares Apache-2.0. OpenWrt and other third-party components retain their upstream notices and licenses; this repository does not relicense them.
 
 ## Acknowledgements
 
-Thanks to the OpenWrt community and to the TurboACC project maintainers and contributors, including [mufeng05/turboacc](https://github.com/mufeng05/turboacc), for the upstream TurboACC work this integration builds upon. Third-party notices and component license declarations remain authoritative for their respective files.
+Thanks to the upstream maintainers and contributors:
+
+- [OpenWrt](https://github.com/openwrt/openwrt), release `v25.12.7` (`9b2171e9c4934faed2e074f9075c26686b55b505`), for the stable build system and official feeds.
+- [kenzok8/small-package](https://github.com/kenzok8/small-package), revision `2d75cb64aafb9ccd9ceba424d9aea3021255af83`, for the OpenClash package.
+- [mufeng05/turboacc](https://github.com/mufeng05/turboacc), revision `ae412f5dffb2199bdd6c0a02a7bcba31ae0e544e`, for TurboACC packages and kernel/netfilter patches.
+- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan), revision `b462e42bf99ee4f79a8592eab0c0f06af734decb`, for the MaoFan theme.
+
+Third-party notices and component license declarations govern their respective files.

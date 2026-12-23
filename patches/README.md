@@ -4,12 +4,13 @@ Navigation: [Documentation portal](../docs/README.md) · [README](../README.md)
 
 ## Responsibility
 
-This directory holds version locks and reviewed inputs for the downstream build integration. The OpenWrt source revision is recorded in `VERIFIED_COMMIT`. TurboACC packages and integration patches are vendored under `turboacc/files/` and applied to the disposable build tree by `scripts/install-turboacc.sh`; the setup does not download or execute the upstream setup script. The vendored integration derives from the [TurboACC project](https://github.com/mufeng05/turboacc); see its file-level notices and the acknowledgements in the README.
+This directory holds version locks and reviewed inputs for the downstream build integration. `VERIFIED_COMMIT` locks the OpenWrt v25.12.7 release commit. TurboACC's reviewed kernel 6.12 and package inputs are vendored under `turboacc/stable-25.12/files/`; the installer selects firewall4, nftables, and libnftnl patches against the locked upstream package versions without replacing their Makefiles. Only the MaoFan theme package is vendored under `maofan/files/`; OpenClash is selected from its pinned feed revision. Third-party code keeps its own notices and license declarations. See the README acknowledgements for source revisions.
 
 ## Edit and maintenance rules
 
-- Advance the OpenWrt lock only through an intentional change after preparing and building the candidate revision.
-- Review vendored TurboACC changes against their upstream project before updates, and record source provenance and license notices.
+- Advance the OpenWrt lock only to a reviewed stable release after preparation and a full build.
+- Keep every official feed revision from that release's `feeds.conf.default`; do not resolve floating feed heads.
+- Review vendored TurboACC and MaoFan changes against their upstream projects before updates, and record exact source provenance and license notices.
 - Keep third-party copyright and license notices with their source. This repository's license does not relicense third-party code.
 - Keep generated upstream source and build output out of this directory and out of version control.
 - Update this file when integration inputs, ownership, or their update policy changes.

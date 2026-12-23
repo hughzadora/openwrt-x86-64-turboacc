@@ -4,8 +4,8 @@ Navigation: [Documentation portal](../docs/README.md) · [README](../README.md)
 
 | Script | Responsibility |
 | --- | --- |
-| `build-firmware` | Resolve the OpenWrt source lock, prepare feeds, install vendored TurboACC inputs, seed x86-64 configuration, compile, verify artifacts, and write a manifest. `--prepare-only` stops before compilation. |
-| `install-turboacc.sh` | Copy the vendored TurboACC overlay into a source tree under this repository's ignored `build/` directory and verify installed files. |
+| `build-firmware` | Resolve the OpenWrt 25.12 release lock, prepare pinned feeds, install selected third-party packages and vendored integrations, seed x86-64 configuration, compile, verify artifacts, and write a manifest. `--prepare-only` stops before compilation. |
+| `install-turboacc.sh` | Copy the kernel and package-version matched TurboACC overlay into an OpenWrt source tree under ignored `build/`. |
 | `generate-config-seed.sh` | Authoritative non-default x86-64 generic target and package selections. |
 | `publish-release` | Check collected artifacts and manifest provenance, then publish an immutable GitHub Release. `--dry-run` stages and checks inputs without publishing. |
 | `repository-check` | Run required-file, shell/Python syntax, executable-bit, pinned Action, formatting, and Markdown link checks. |

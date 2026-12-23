@@ -4,19 +4,19 @@
 
 | Item | Contract |
 | --- | --- |
-| OpenWrt channel | `main` snapshot |
+| OpenWrt channel | `openwrt-25.12`, locked to v25.12.7 |
 | Target | `x86/64` |
 | Profile | `generic` |
-| Package additions | TurboACC LuCI application, nftables Full Cone NAT, TCP BBR |
+| Package additions | OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd, UPnP, TCP BBR |
 | Boot artifacts | Upstream-generated BIOS/EFI combined images and ISO images, when present |
 
 The target contract does not guarantee support for a particular motherboard, NIC, storage controller, boot firmware, or peripheral. Confirm upstream driver support for the hardware before deployment.
 
 ## Provenance
 
-`build/out-main/build-manifest.json` records the OpenWrt source SHA, repository SHA, build timestamp, and collected artifacts. `build/out-main/SHA256SUMS.txt` records artifact digests. Verify both files alongside the image used.
+`build/out-stable/build-manifest.json` records the OpenWrt source SHA, repository SHA, build timestamp, and collected artifacts. `build/out-stable/SHA256SUMS.txt` records image and manifest digests. Verify both files alongside the image used.
 
-The OpenWrt source lock is held in `patches/VERIFIED_COMMIT`. TurboACC package sources and integration patches are vendored under `patches/turboacc/files/` and installed locally. Feed revisions are selected by OpenWrt feed tooling during preparation; the build manifest records the OpenWrt revision but does not currently lock every feed revision.
+The OpenWrt source lock is held in `patches/VERIFIED_COMMIT`; official feeds are pinned by the v25.12.7 source's `feeds.conf.default`. OpenClash, TurboACC, and MaoFan source revisions are recorded in the README acknowledgements. Tailscale Community, ttyd, and UPnP are supplied by the pinned official feeds.
 
 ## Evidence limits
 

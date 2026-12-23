@@ -1,0 +1,15 @@
+#!/bin/sh
+# First-boot defaults for requested LAN services.
+uci -q set luci.main.mediaurlbase='/luci-static/maofan'
+uci -q set upnpd.config.enabled='1'
+uci -q set upnpd.config.secure_mode='1'
+uci -q set ttyd.@ttyd[0].enable='1'
+uci -q set ttyd.@ttyd[0].interface='@lan'
+uci -q set ttyd.@ttyd[0].command='/bin/login'
+uci -q commit luci
+uci -q commit upnpd
+uci -q commit ttyd
+/etc/init.d/miniupnpd enable >/dev/null 2>&1 || true
+/etc/init.d/ttyd enable >/dev/null 2>&1 || true
+/etc/init.d/tailscale enable >/dev/null 2>&1 || true
+exit 0

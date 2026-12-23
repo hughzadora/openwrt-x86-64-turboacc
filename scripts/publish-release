@@ -2,9 +2,9 @@
 # Publish locally built firmware as one immutable GitHub Release.
 #
 # This is the supported release path: firmware is compiled locally with
-# `scripts/build-firmware --channel main`, then published from here.
+# `scripts/build-firmware --channel stable`, then published from here.
 #
-#   scripts/build-firmware --channel main
+#   scripts/build-firmware --channel stable
 #   scripts/publish-release                 # tag = current UTC month (vYY.MM)
 #   scripts/publish-release --tag v26.12    # explicit tag
 #   scripts/publish-release --dry-run       # verify inputs, publish nothing
@@ -34,7 +34,7 @@ done
 
 : "${TAG:=v$(date -u +%y.%m)}"
 
-CHANNELS="main"
+CHANNELS="stable"
 STAGE="$ROOT/build/release-$TAG"
 
 command -v gh >/dev/null || { echo "error: gh CLI is required" >&2; exit 1; }
@@ -63,7 +63,7 @@ for ch in $CHANNELS; do
         exit 1
     }
 
-    image=$(find "$out" -maxdepth 1 -name "$ch-*-combined*.img.gz" -print -quit)
+    image=$(find "$out" -maxdepth 1 -name "$ch-*-x86-64-generic-*combined*.img.gz" -print -quit)
     [ -n "$image" ] && [ -f "$image" ] || {
         echo "error: $ch combined image missing under $out" >&2
         exit 1
