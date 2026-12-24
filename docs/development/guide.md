@@ -55,7 +55,7 @@ A release records build provenance. It does not establish boot, upgrade, hardwar
 
 ## References
 
-- [Documentation portal](../README.md)
+- [Repository index](../../INDEX.md)
 - [English README](../../README.md) · [简体中文 README](../../README.zh-CN.md)
 - [Contribution workflow](../../CONTRIBUTING.md)
 - [Build inputs](../../patches/README.md)

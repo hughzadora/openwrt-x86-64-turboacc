@@ -1,12 +1,18 @@
 # OpenWrt x86-64 TurboACC
 
-A pinned OpenWrt 25.12 stable firmware for generic x86-64 PCs and appliances, with OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP. The repository contains the build contract and reviewed integration inputs. Upstream source and generated images stay outside version control.
+[![CI](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/hughzadora/openwrt-x86-64-turboacc)](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases/latest)
+[![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-0075A8)](https://openwrt.org/)
+[![GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-555)](LICENSE)
+
+A pinned OpenWrt 25.12 stable firmware for generic x86-64 PCs and appliances, with OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP.
 
 [简体中文](README.zh-CN.md) · [License](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
 
 ## Contents
 
 - [Download and install](#download-and-install)
+- [Proxmox VE](#proxmox-ve)
 - [First boot](#first-boot)
 - [Build firmware](#build-firmware)
 - [Outputs](#outputs)
@@ -21,12 +27,10 @@ A pinned OpenWrt 25.12 stable firmware for generic x86-64 PCs and appliances, wi
 
 Download files from one entry on the [Releases page](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases); do not mix versions. The supported target is generic x86-64. This does not guarantee support for every PC's network adapters, storage controller, firmware or other hardware.
 
-Choose the image for the boot mode shown in the machine's firmware setup:
-
-- `stable-openwrt-x86-64-generic-squashfs-combined.img.gz` — complete disk image for legacy BIOS.
-- `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz` — complete disk image for UEFI.
-- `stable-openwrt-x86-64-generic-image.iso` — ISO image for BIOS boot.
-- `stable-openwrt-x86-64-generic-image-efi.iso` — ISO image for UEFI boot.
+| Boot mode                               | Whole disk                                                   | Bootable media                                |
+| --------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| BIOS or [PVE with SeaBIOS](#proxmox-ve) | `stable-openwrt-x86-64-generic-squashfs-combined.img.gz`     | `stable-openwrt-x86-64-generic-image.iso`     |
+| UEFI                                    | `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz` | `stable-openwrt-x86-64-generic-image-efi.iso` |
 
 A `combined` image is written to a whole disk. An ISO is bootable media; this repository does not provide a universal installer workflow for every device. Do not write a kernel `.bin`, package `.apk` or manifest file as if it were a complete disk image.
 
@@ -45,6 +49,8 @@ sha256sum stable-openwrt-x86-64-generic-squashfs-combined.img.gz
 ```
 
 A matching digest confirms file integrity. It does not confirm hardware compatibility or successful boot.
+
+**Using a VM?** Skip the physical disk steps and follow [Proxmox VE](#proxmox-ve).
 
 ### 3. Prepare the target
 
@@ -69,6 +75,38 @@ For UEFI, use the filename ending in `-efi.img.gz`. Use the whole disk such as `
 ### 5. Boot an ISO
 
 Write the ISO to a separate USB device using an image-writing utility. Choose that USB device from the firmware boot menu and confirm how OpenWrt's ISO mode behaves on your hardware before writing to an internal disk. Keep the original disk unchanged until the recovery route is known to work. BIOS systems use the non-`efi` ISO; UEFI systems use the `-efi.iso` file.
+
+## Proxmox VE
+
+Use the **BIOS combined** image as a QEMU disk. Keep the PVE management bridge unchanged. Never run the physical disk `dd` command on the host.
+
+```mermaid
+flowchart LR
+    A[Verify SHA-256] --> B[Unpack RAW] --> C[Import disk] --> D[Boot virtio0]
+```
+
+**1.** In **Create VM**, choose no installation media, SeaBIOS, 2 cores and 1024 MiB RAM. Skip the blank disk and leave the VM stopped. Add two VirtIO NICs on separate isolated bridges without physical ports or DHCP servers.
+
+**2.** Copy the BIOS `.img.gz` and `SHA256SUMS.txt` from the same release to a new directory on the VM's node. Verify the image there as above. Stop on a mismatch. In the node shell, replace `101` with the new VM ID and `local-lvm` with storage that accepts disk images.
+
+```sh
+disk=stable-openwrt-x86-64-generic-squashfs-combined.img
+gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
+```
+
+**3.** Under **Hardware**, open the newly imported **Unused Disk** and attach it as **VirtIO Block** (`virtio0`). In **Options → Boot Order**, enable it and move it first. If SeaBIOS finds no disk, check these settings and the image variant.
+
+**4.** Start the VM. In **Console**, run `passwd`, then `ip link` and `uci show network`. Match MAC addresses to PVE devices before assigning bridges. Test LuCI from a client VM on the isolated LAN. Check for subnet and DHCP conflicts before connecting the uplink.
+
+Example from a local QEMU boot of v0.1.0 with two VirtIO NICs. LAN used `192.168.1.1/24` and WAN used DHCP. Check your own port order.
+
+```mermaid
+flowchart LR
+    Client[Test VM] --- LAN[Isolated bridge] ---|eth0 LAN| Router[OpenWrt] ---|eth1 WAN| WAN[Separate bridge]
+    WAN -. After checks .-> Gateway[Uplink]
+```
+
+Back up the working VM before upgrades. If routing fails, disconnect the new VM and restore the backup with the original bridge assignments. See the [PVE disk import reference](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import).
 
 ## First boot
 
@@ -102,7 +140,7 @@ sudo apt update
 sudo apt install build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
 ```
 
-The project checks Bun 1.5.0, uv 0.14.0, Python 3.15.3 and Just 1.60.0 as declared in [`contracts/standard.json`](contracts/standard.json). Install Bun and uv using their official instructions. uv runs the pinned Just version below.
+Use the tool versions in [`contracts/standard.json`](contracts/standard.json). Install Bun and uv using their official instructions. uv runs the pinned Just version below.
 
 ### Compile
 
@@ -151,7 +189,7 @@ Build and hosted CI results do not establish physical boot, network, upgrade or 
 
 ## About
 
-This repository is a thin integration layer over OpenWrt stable, not an OpenWrt source fork. It maintains pinned build inputs, configuration, reviewed integration payloads and release provenance. Rill Standard v0.1.42 is consumed as a pinned development dependency.
+The `x86/64` generic build includes TCP BBR. See the [OpenWrt revision](patches/VERIFIED_COMMIT), [integration sources](patches/README.md) and [release provenance](docs/reference/versioning.md).
 
 ## License
 

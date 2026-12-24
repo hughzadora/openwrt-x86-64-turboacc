@@ -1,12 +1,18 @@
 # OpenWrt x86-64 TurboACC
 
-面向通用 x86-64 PC 和设备的 OpenWrt 25.12 stable 固件，集成 OpenClash、TurboACC、MaoFan、Tailscale Community、ttyd 和 UPnP。本仓库维护构建契约与经过审查的集成文件，不保存 OpenWrt 上游源码树或生成的固件镜像。
+[![CI](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml)
+[![最新版本](https://img.shields.io/github/v/release/hughzadora/openwrt-x86-64-turboacc)](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases/latest)
+[![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-0075A8)](https://openwrt.org/)
+[![GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-555)](LICENSE)
+
+面向通用 x86-64 PC 和设备的 OpenWrt 25.12 stable 固件，集成 OpenClash、TurboACC、MaoFan、Tailscale Community、ttyd 和 UPnP。
 
 [English](README.md) · [许可证](LICENSE) · [仓库索引](INDEX.md) · [安全说明](SECURITY.md)
 
 ## 目录
 
 - [下载并安装](#下载并安装)
+- [Proxmox VE](#proxmox-ve)
 - [首次启动](#首次启动)
 - [构建固件](#构建固件)
 - [构建产物](#构建产物)
@@ -21,12 +27,10 @@
 
 从 [Releases 页面](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases)的同一个版本下载文件，不要混用不同 Release 的文件。支持目标为通用 x86-64，但这不保证每台 PC 的网卡、存储控制器、固件或其他硬件都兼容。
 
-查看机器固件设置中的启动模式，再选择对应镜像：
-
-- `stable-openwrt-x86-64-generic-squashfs-combined.img.gz`：传统 BIOS 使用的整盘镜像。
-- `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz`：UEFI 使用的整盘镜像。
-- `stable-openwrt-x86-64-generic-image.iso`：BIOS ISO 镜像。
-- `stable-openwrt-x86-64-generic-image-efi.iso`：UEFI ISO 镜像。
+| 启动方式                              | 整盘镜像                                                     | 启动光盘                                      |
+| ------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
+| BIOS 或 [PVE 的 SeaBIOS](#proxmox-ve) | `stable-openwrt-x86-64-generic-squashfs-combined.img.gz`     | `stable-openwrt-x86-64-generic-image.iso`     |
+| UEFI                                  | `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz` | `stable-openwrt-x86-64-generic-image-efi.iso` |
 
 `combined` 镜像需要写入整块磁盘。ISO 是可启动介质；本仓库没有为所有设备提供通用安装流程。不要把内核 `.bin`、软件包 `.apk` 或 manifest 当作完整整盘镜像写入。
 
@@ -45,6 +49,8 @@ sha256sum stable-openwrt-x86-64-generic-squashfs-combined.img.gz
 ```
 
 摘要匹配说明文件完整性通过，不代表设备硬件兼容或镜像一定能启动。
+
+**使用虚拟机？** 跳过物理磁盘写入步骤，直接按 [Proxmox VE](#proxmox-ve) 操作。
 
 ### 3. 准备目标设备
 
@@ -69,6 +75,38 @@ UEFI 设备使用文件名带 `-efi.img.gz` 的镜像。目标应是 `/dev/sdX` 
 ### 5. 从 ISO 启动
 
 使用镜像写入工具将 ISO 写到另一只 USB 设备，然后从机器固件启动菜单选择该 USB。请先确认 ISO 启动模式在实际设备上的行为，再决定是否写入内置磁盘。恢复路径可用之前不要覆盖旧磁盘。BIOS 选择不带 `efi` 的 ISO；UEFI 选择带 `-efi.iso` 的文件。
+
+## Proxmox VE
+
+使用 **BIOS 整盘镜像** 作为 QEMU 系统盘。保留 PVE 管理网桥原有配置，切勿在宿主机上执行物理写盘命令 `dd`。
+
+```mermaid
+flowchart LR
+    A[校验 SHA-256] --> B[解压 RAW] --> C[导入磁盘] --> D[从 virtio0 启动]
+```
+
+**1.** 在 **创建虚拟机** 中选择不使用安装介质、SeaBIOS、2 核、1024 MiB 内存。跳过空白磁盘，暂不启动。添加两块 VirtIO 网卡，分别接入两个无物理上联、无 DHCP 服务的隔离网桥。
+
+**2.** 将同一版本的 BIOS `.img.gz` 和 `SHA256SUMS.txt` 放到虚拟机所在节点的新目录，按上文在该目录校验镜像。校验不符就停止。在节点 Shell 中把 `101` 换成新虚拟机 ID，`local-lvm` 换成支持磁盘镜像的存储 ID。
+
+```sh
+disk=stable-openwrt-x86-64-generic-squashfs-combined.img
+gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
+```
+
+**3.** 在 **硬件** 中双击刚导入的 **未使用的磁盘**，以 **VirtIO Block** 挂载为 `virtio0`。在 **选项 → 引导顺序** 中勾选该盘并移到首位。若 SeaBIOS 找不到启动盘，检查这两处设置及镜像版本。
+
+**4.** 启动虚拟机，在 **控制台** 运行 `passwd` 设置密码，再用 `ip link` 和 `uci show network` 核对 MAC 地址与 PVE 网卡的对应关系。先从隔离 LAN 上的测试虚拟机访问 LuCI，排除网段和 DHCP 冲突后再接上联。
+
+本地 QEMU 双 VirtIO 网卡启动 v0.1.0 的示例如下。LAN 地址为 `192.168.1.1/24`，WAN 使用 DHCP。实际端口顺序以控制台为准。
+
+```mermaid
+flowchart LR
+    Client[测试虚拟机] --- LAN[隔离网桥] ---|eth0 LAN| Router[OpenWrt] ---|eth1 WAN| WAN[独立网桥]
+    WAN -. 检查通过后 .-> Gateway[上联网络]
+```
+
+升级前备份可用的虚拟机。若路由异常，断开新虚拟机的网络，恢复备份及原网桥映射。详见 [PVE 磁盘导入说明](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import)。
 
 ## 首次启动
 
@@ -102,7 +140,7 @@ sudo apt update
 sudo apt install build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
 ```
 
-项目要求的开发工具版本见 [`contracts/standard.json`](contracts/standard.json)：Bun 1.5.0、uv 0.14.0、Python 3.15.3、Just 1.60.0。按官方说明安装 Bun 和 uv；下面通过 uv 运行固定版本的 Just。
+开发工具版本见 [`contracts/standard.json`](contracts/standard.json)。按官方说明安装 Bun 和 uv；下面通过 uv 运行固定版本的 Just。
 
 ### 编译步骤
 
@@ -151,7 +189,7 @@ uv tool run --from rust-just==1.60.0 just check
 
 ## 关于
 
-本仓库是 OpenWrt stable 的轻量集成层，不是 OpenWrt 源码分支。仓库负责维护锁定构建输入、配置、经过审查的集成文件和发布 provenance，并固定使用 Rill Standard v0.1.42 作为开发依赖。
+`x86/64` generic 构建包含 TCP BBR。查看 [OpenWrt 修订](patches/VERIFIED_COMMIT)、[集成来源](patches/README.md)和[发布溯源](docs/reference/versioning.md)。
 
 ## 许可证
 

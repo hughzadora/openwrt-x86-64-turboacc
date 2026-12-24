@@ -1,5 +1,7 @@
 # Agent instructions
 
+See the [repository index](INDEX.md) for build inputs, checks and release guidance.
+
 ## Product boundary
 
 This repository owns a pinned OpenWrt 25.12 stable build for generic x86-64 with selected OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP integration. Upstream source and generated build trees are not repository content.
