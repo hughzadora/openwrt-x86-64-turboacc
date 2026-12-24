@@ -79,6 +79,8 @@ export async function validateReleaseEvidence({
       }
       if (path.isAbsolute(reference) || reference.split(/[\\/]/).includes(".."))
         throw new Error(`unsafe evidence reference for ${key}: ${reference}`);
+      if (/^build\/out-stable\/.*\.(?:img\.gz|iso|manifest|bin|apk)$/.test(reference))
+        throw new Error(`firmware artifacts are not verification records for ${key}`);
       const evidencePath = path.join(root, reference);
       const resolvedRoot = await realpath(root);
       const resolvedPath = await realpath(evidencePath);
@@ -89,6 +91,8 @@ export async function validateReleaseEvidence({
         throw new Error(`evidence reference is not a regular file for ${key}`);
       const data = await readFile(resolvedPath);
       if (data.length === 0) throw new Error(`empty evidence file for ${key}: ${reference}`);
+      if (key !== "artifact-integrity" && !data.includes(Buffer.from(commit)))
+        throw new Error(`evidence for ${key} does not identify candidate ${commit}`);
     }
     if (
       key === "hosted-ci" &&

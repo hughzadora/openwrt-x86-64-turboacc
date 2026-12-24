@@ -53,6 +53,13 @@ if (remoteTags.length) {
       .status !== 0
   )
     throw new Error("build commit does not descend from the remote v0.1.0 baseline");
+  const firstParentHistory = execFileSync("git", ["rev-list", "--first-parent", commit], {
+    encoding: "utf8",
+  })
+    .trim()
+    .split("\n");
+  if (!firstParentHistory.includes(baseline))
+    throw new Error("remote v0.1.0 baseline is not on the candidate first-parent history");
   const distance = Number(
     execFileSync("git", ["rev-list", "--count", "--first-parent", `${baseline}..${commit}`], {
       encoding: "utf8",

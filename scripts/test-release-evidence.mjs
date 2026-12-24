@@ -30,13 +30,13 @@ const imageArtifacts = [
 try {
   await mkdir(path.join(fixtureRoot, "build/out-stable"), { recursive: true });
   await mkdir(path.join(fixtureRoot, "scripts"), { recursive: true });
-  await writeFile(path.join(fixtureRoot, "README.md"), "nonempty fixture evidence\n");
-  await writeFile(path.join(fixtureRoot, "scripts/check-rebuild.mjs"), "export {};\n");
+  await writeFile(path.join(fixtureRoot, "README.md"), `candidate ${commit}\n`);
+  await writeFile(path.join(fixtureRoot, "scripts/check-rebuild.mjs"), `export {}; // ${commit}\n`);
   await writeFile(outsideFile, "outside fixture\n");
   await symlink(outsideFile, path.join(fixtureRoot, "outside-link"));
   await writeFile(
     path.join(fixtureRoot, "build/out-stable/build-manifest.json"),
-    '{"repo_sha":"fixture"}\n',
+    `{"repo_sha":"${commit}"}\n`,
   );
   await writeFile(
     path.join(fixtureRoot, "build/out-stable/SHA256SUMS.txt"),

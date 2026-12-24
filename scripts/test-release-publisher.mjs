@@ -70,7 +70,6 @@ esac
   assert.equal(run("git", ["init", "--bare", remote], baseTemp).status, 0);
   assert.equal(run("git", ["init", "-b", "main", workspace], baseTemp).status, 0);
   for (const [key, value] of Object.entries({
-    name: "release-test",
     email: "release-test@invalid.example",
   }))
     assert.equal(run("git", ["config", `user.${key}`, value], workspace).status, 0);
@@ -165,6 +164,16 @@ esac
   const writeBuildInputs = async () => {
     const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
     evidence.manifestSha256 = createHash("sha256").update(manifestBytes).digest("hex");
+    await writeFile(
+      path.join(workspace, "README.md"),
+      `# Fixture\n\n## About\n\nCandidate ${manifest.repo_sha}\n\n## Acknowledgments\n`,
+    );
+    await writeFile(
+      path.join(workspace, "scripts/check-rebuild.mjs"),
+      `export {}; // ${manifest.repo_sha}\n`,
+    );
+    for (const { name, data } of artifactData)
+      await writeFile(path.join(workspace, "build/out-stable", name), data);
     await writeFile(path.join(workspace, "build/out-stable/build-manifest.json"), manifestBytes);
     await writeFile(
       path.join(workspace, "build/out-stable/SHA256SUMS.txt"),
@@ -180,11 +189,13 @@ esac
   await writeBuildInputs();
   await writeFile(path.join(workspace, ".gitignore"), "build/\n");
   assert.equal(run("git", ["add", "."], workspace).status, 0);
-  const fixtureCommit = run(
-    "git",
-    ["-c", "core.hooksPath=/dev/null", "commit", "-m", "fixture"],
-    workspace,
-  );
+  const fixtureCommit = run("git", ["commit", "-m", "fixture"], workspace, {
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_AUTHOR_NAME: "release-test",
+    GIT_AUTHOR_EMAIL: "release-test@invalid.example",
+    GIT_COMMITTER_NAME: "release-test",
+    GIT_COMMITTER_EMAIL: "release-test@invalid.example",
+  });
   assert.equal(fixtureCommit.status, 0, fixtureCommit.stderr || fixtureCommit.stdout);
   const candidate = run("git", ["rev-parse", "HEAD"], workspace).stdout.trim();
   manifest.repo_sha = candidate;
@@ -227,6 +238,7 @@ esac
   await writeFile(path.join(workspace, "build/out-stable", artifacts[0]), "corrupted\n");
   const corrupt = run("bun", ["scripts/publish-release.mjs", "--dry-run"], workspace, baseEnv);
   assert.notEqual(corrupt.status, 0);
+  assert.match(corrupt.stderr, /computed checksum did NOT match/);
 
   manifest.repo_sha = candidate;
   evidence.report.candidate = candidate;
@@ -239,6 +251,7 @@ esac
     baseEnv,
   );
   assert.notEqual(missingEvidence.status, 0);
+  assert.match(missingEvidence.stderr, /build\/release-evidence\.json/);
 
   manifest.repo_sha = candidate;
   evidence.report.candidate = candidate;
