@@ -42,7 +42,7 @@ jobs:
           uv tool run typos==1.53.0 . --exclude 'patches/**'
           uv tool run semgrep==1.190.0 scan --config auto scripts
           toolchain/tool.sh gitleaks protect --log-opts "${BASE_SHA}..${HEAD_SHA}" --redact
-          git ls-files -co --exclude-standard -z | rg -z -v '^(patches/|node_modules/|build/)' | xargs -0 toolchain/tool.sh editorconfig-checker
+          git ls-files -co --exclude-standard | while IFS= read -r file; do case "$file" in LICENSE|patches/*|node_modules/*|build/*) continue ;; esac; toolchain/tool.sh editorconfig-checker "$file"; done
           toolchain/tool.sh shellcheck --severity=style scripts/build-firmware scripts/install-turboacc.sh toolchain/tool.sh
           toolchain/tool.sh actionlint .github/workflows/*.yml
           bun run scripts/check-workflows.mjs

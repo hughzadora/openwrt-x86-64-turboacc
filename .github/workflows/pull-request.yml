@@ -22,4 +22,4 @@ jobs:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           case "$PR_BODY" in *"## Summary"*"## Validation"*) ;; *) echo 'PR body must include ## Summary and ## Validation' >&2; exit 1 ;; esac
-          printf '%s' "$PR_BODY" | rg -qi '(close|closes|fix|fixes|resolve|resolves|refs) #[0-9]+' || { echo 'PR body must reference an Issue' >&2; exit 1; }
+          if ! grep -Eiq '(close|closes|fix|fixes|resolve|resolves|refs) #[0-9]+' <<<"$PR_BODY"; then echo 'PR body must reference an Issue' >&2; exit 1; fi
