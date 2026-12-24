@@ -180,7 +180,7 @@ esac
   await writeBuildInputs();
   await writeFile(path.join(workspace, ".gitignore"), "build/\n");
   assert.equal(run("git", ["add", "."], workspace).status, 0);
-  assert.equal(run("git", ["commit", "-m", "fixture"], workspace).status, 0);
+  assert.equal(run("git", ["commit", "-m", "fixture"], workspace, { LEFTHOOK: "0" }).status, 0);
   const candidate = run("git", ["rev-parse", "HEAD"], workspace).stdout.trim();
   manifest.repo_sha = candidate;
   evidence.report.candidate = candidate;
