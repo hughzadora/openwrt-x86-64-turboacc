@@ -111,8 +111,16 @@ do
     exit 1
   }
 done
-mkdir -p "$SOURCE_DIR/files/etc/uci-defaults"
+# Mark only boots that generate network configuration from scratch.
+generator="$SOURCE_DIR/package/base-files/files/bin/config_generate"
+grep -Fxq 'if [ ! -s /etc/config/network ]; then' "$generator" || exit 1
+mkdir -p "$SOURCE_DIR/files/bin" "$SOURCE_DIR/files/etc/uci-defaults"
+sed '/^if \[ ! -s \/etc\/config\/network \]; then$/a\
+  touch /tmp/router-new-network' "$generator" > "$SOURCE_DIR/files/bin/config_generate"
+chmod 0755 "$SOURCE_DIR/files/bin/config_generate"
 for defaults in 97-package-mirror 99-router-services 99-router-side-router; do
   install -m 0755 "$ROOT/patches/defaults/$defaults" "$SOURCE_DIR/files/etc/uci-defaults/$defaults"
 done
+# The inherited service defaults would otherwise re-enable UPnP on upgrade.
+sed -i '2i [ -f /tmp/router-new-network ] || exit 0' "$SOURCE_DIR/files/etc/uci-defaults/99-router-services"
 printf 'ok: installed TurboACC for kernel %s; package versions were matched without replacing upstream Makefiles\n' "$kernel_version"

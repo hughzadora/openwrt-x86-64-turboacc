@@ -16,7 +16,7 @@
     <path d="M130 211H301" stroke="#77d9e7" stroke-width="3"/>
     <g fill="#1e3c55" stroke="#77d9e7" stroke-width="2">
       <rect x="26" y="179" width="170" height="64" rx="10"/>
-      <rect x="301" y="152" width="238" height="108" rx="12"/>
+      <rect x="301" y="152" width="510" height="108" rx="12"/>
     </g>
     <text x="111" y="217">Existing LAN</text>
     <text x="248" y="197">eth0</text>

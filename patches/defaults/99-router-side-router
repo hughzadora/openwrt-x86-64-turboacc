@@ -1,9 +1,22 @@
 #!/bin/sh
 # Run after 99-router-services. Keep the x86 LAN bridge on eth0 only.
-# Leave restored or manually configured networks alone on upgrades.
-[ "$(uci -q get network.lan.proto)" = static ] || exit 0
-[ "$(uci -q get network.lan.ipaddr)" = 192.168.1.1/24 ] || exit 0
-[ "$(uci -q get network.lan.device)" = br-lan ] || exit 0
+[ -f /tmp/router-new-network ] || exit 0
+[ -d /sys/class/net/eth0 ] || exit 1
+[ "$(uci -q get network.lan.device)" = br-lan ] || exit 1
+
+# Board profiles can put several ports on the LAN bridge.
+i=0
+while uci -q get "network.@device[$i]" >/dev/null; do
+  dev="network.@device[$i]"
+  if [ "$(uci -q get "$dev.name")" = br-lan ] &&
+    [ "$(uci -q get "$dev.type")" = bridge ]; then
+    uci -q delete "$dev.ports"
+    uci -q add_list "$dev.ports=eth0" || exit 1
+    break
+  fi
+  i=$((i + 1))
+done
+[ "$(uci -q get "network.@device[$i].ports")" = eth0 ] || exit 1
 
 uci -q set dhcp.lan.ignore=1 &&
   uci -q set dhcp.lan.dhcpv4=disabled &&

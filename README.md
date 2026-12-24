@@ -105,9 +105,9 @@ Fresh installs use side-router mode on `eth0` regardless of NIC count. The upstr
 
 The default login name is `root`. The image does not include a project-set root password. OpenWrt may initially allow local or LuCI access without a password; set a strong root password immediately from the console with `passwd` or through LuCI before using LAN services. Never leave the device's management services exposed to WAN.
 
-There is no WAN interface. Other ports stay separate. DHCPv4 and DHCPv6 servers, IPv6 router advertisements and NDP proxying are disabled. Use `ip link` to identify `eth0` by MAC address.
+There is no WAN interface. Other ports stay separate. DHCPv4 and DHCPv6 servers, IPv6 router advertisements and NDP proxying are disabled. Use `ip link` to identify `eth0` by MAC address. Clients on the same subnet still use their existing gateway. Configure forwarding and return routes separately. This preset adds no LAN masquerading.
 
-Official `apk` feeds use [USTC](https://mirrors.ustc.edu.cn/openwrt/). The image retains software built from `small_package` and omits its unavailable OpenWrt index. Run `apk update` to refresh the indexes.
+Official `apk` feeds use [USTC](https://mirrors.ustc.edu.cn/openwrt/). The image retains software built from `small_package` and omits its unavailable OpenWrt index. Run `apk update` to refresh the indexes. To change mirrors, edit the base URL in `/etc/apk/repositories.d/distfeeds.list` and run `apk update`.
 
 Included services need your review:
 
@@ -176,7 +176,7 @@ The active build log is `build/out-stable-build.log`; after successful collectio
 - **Build killed or out of memory:** Reduce `--jobs`, ensure swap and free disk are available, and retry with the same pinned source.
 - **New image does not boot:** Confirm the BIOS/UEFI variant, verify its checksum, inspect the console, and restore the old disk or recovery media prepared before installation.
 
-Back up configuration and application data before upgrading. OpenWrt x86 upgrade behavior depends on the currently installed layout and source version; follow the matching upstream x86 instructions for the actual machine. Do not assume an image write or sysupgrade preserves settings. Keep the old image, its checksum and a tested recovery path until the new system is verified.
+Back up configuration and application data before upgrading. OpenWrt x86 upgrade behavior depends on the currently installed layout and source version; follow the matching upstream x86 instructions for the actual machine. Do not assume an image write or sysupgrade preserves settings. Keep the old image, its checksum and a tested recovery path until the new system is verified. A preserved network keeps its original LAN and WAN settings and may still serve DHCP. To switch modes, boot a fresh disk with the NIC disconnected and follow the checks above. To roll back, disconnect the NIC and boot the previous disk.
 
 Build and hosted CI results do not establish physical boot, network, upgrade or rollback compatibility. Test these on the intended device.
 

@@ -105,9 +105,9 @@ gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
 
 默认用户名为 `root`，镜像不包含项目设置的 root 密码。OpenWrt 初次启动时可能允许本地控制台或 LuCI 无密码访问；请立即在控制台运行 `passwd` 或通过 LuCI 设置强密码，再使用 LAN 服务。不要让管理服务暴露到 WAN。
 
-不配置 WAN，其余网口保持独立。DHCPv4 和 DHCPv6 服务、IPv6 路由通告及 NDP 代理均关闭。用 `ip link` 按 MAC 地址确认 `eth0`。
+不配置 WAN，其余网口保持独立。DHCPv4 和 DHCPv6 服务、IPv6 路由通告及 NDP 代理均关闭。用 `ip link` 按 MAC 地址确认 `eth0`。同网段客户端仍使用原有网关。请按需配置转发和回程路由，镜像默认不对 LAN 做地址伪装。
 
-官方 `apk` 源使用[中科大镜像](https://mirrors.ustc.edu.cn/openwrt/)。保留构建时选中的 `small_package` 软件，移除 OpenWrt 上不存在的索引。运行 `apk update` 刷新索引。
+官方 `apk` 源使用[中科大镜像](https://mirrors.ustc.edu.cn/openwrt/)。保留构建时选中的 `small_package` 软件，移除 OpenWrt 上不存在的索引。运行 `apk update` 刷新索引。如需换源，修改 `/etc/apk/repositories.d/distfeeds.list` 中的基础网址，再运行 `apk update`。
 
 镜像包含的服务仍需你自行检查：
 
@@ -176,7 +176,7 @@ uv tool run --from rust-just==1.60.0 just check
 - **构建被终止或内存不足：** 减小 `--jobs` 数值，检查 swap 和磁盘空间，再使用相同锁定源码重试。
 - **新镜像无法启动：** 确认 BIOS/UEFI 镜像选对且校验通过，检查本地控制台，然后恢复写入前保留的旧系统磁盘或恢复介质。
 
-升级前备份配置和应用数据。OpenWrt x86 升级行为取决于现有磁盘布局和系统版本；请按实际设备查阅对应上游说明。不要假设写入镜像或执行 sysupgrade 会保留设置。新系统验证完成之前，请保留旧镜像、对应校验和及可用恢复路径。
+升级前备份配置和应用数据。OpenWrt x86 升级行为取决于现有磁盘布局和系统版本；请按实际设备查阅对应上游说明。不要假设写入镜像或执行 sysupgrade 会保留设置。新系统验证完成之前，请保留旧镜像、对应校验和及可用恢复路径。保留网络配置升级会沿用原有 LAN 和 WAN 设置，可能仍会提供 DHCP 服务。切换为旁路由时请断开网卡，用全新磁盘启动并按上文核对。回退时断开网卡，换回原系统盘启动。
 
 构建和托管 CI 结果不证明设备已成功启动、联网、升级或回滚。上述流程必须在目标设备上实测。
 
