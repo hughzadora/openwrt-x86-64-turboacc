@@ -1,61 +1,161 @@
 # OpenWrt x86-64 TurboACC
 
-A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems, integrating OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP. This repository owns the build contract and reviewed integration inputs; upstream source and generated build trees stay outside version control.
+A pinned OpenWrt 25.12 stable firmware for generic x86-64 PCs and appliances, with OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP. The repository contains the build contract and reviewed integration inputs. Upstream source and generated images stay outside version control.
 
-[简体中文](README.zh-CN.md) · [MIT](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
+[简体中文](README.zh-CN.md) · [License](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
 
-## Table of contents
+## Contents
 
-- [What it builds](#what-it-builds)
-- [Requirements](#requirements)
-- [Quick start](#quick-start)
-- [Outputs and release](#outputs-and-release)
-- [Development](#development)
+- [Download and install](#download-and-install)
+- [First boot](#first-boot)
+- [Build firmware](#build-firmware)
+- [Outputs](#outputs)
+- [Troubleshooting and recovery](#troubleshooting-and-recovery)
 - [About](#about)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
 
-## What it builds
+## Download and install
 
-The supported target is OpenWrt 25.12 stable, x86/64, generic profile. The selected image includes OpenClash, TurboACC with Full Cone NAT support, the TCP BBR kernel module, MaoFan as the default LuCI theme, Tailscale and its LuCI Community app, ttyd and its LuCI app, plus the nftables UPnP daemon and LuCI app. ttyd and UPnP are configured for LAN use. Tailscale is not enrolled; authorize the node after boot. OpenClash requires a user supplied configuration. No management ports are opened on WAN.
+### 1. Choose the right image
 
-The OpenWrt source and official feeds are pinned by the build contract. OpenClash and MaoFan inputs are separately pinned. TurboACC integration is carried under `patches/`. Hardware compatibility, storage layout, NIC support and update behavior depend on the target system. Keep a recovery path before writing an image.
+Download files from one entry on the [Releases page](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases); do not mix versions. The supported target is generic x86-64. This does not guarantee support for every PC's network adapters, storage controller, firmware or other hardware.
 
-## Requirements
+Choose the image for the boot mode shown in the machine's firmware setup:
 
-- Linux x86-64 and the packages required by the [OpenWrt build system](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem).
-- Git, Bash, curl, Python, GNU make, a C compiler and `sha256sum`.
-- Network access to `git.openwrt.org`, GitHub and configured package feeds.
-- About 80 GB of free disk space is a practical starting point for a full build.
+- `stable-openwrt-x86-64-generic-squashfs-combined.img.gz` — complete disk image for legacy BIOS.
+- `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz` — complete disk image for UEFI.
+- `stable-openwrt-x86-64-generic-image.iso` — ISO image for BIOS boot.
+- `stable-openwrt-x86-64-generic-image-efi.iso` — ISO image for UEFI boot.
 
-## Quick start
+A `combined` image is written to a whole disk. An ISO is bootable media; this repository does not provide a universal installer workflow for every device. Do not write a kernel `.bin`, package `.apk` or manifest file as if it were a complete disk image.
+
+### 2. Verify the download
+
+Keep the release assets together in one directory, including `SHA256SUMS.txt`. Verify all listed files there:
+
+```sh
+sha256sum --check SHA256SUMS.txt
+```
+
+To verify only the image you plan to use, compare its locally calculated digest with the matching filename in the release's checksum file:
+
+```sh
+sha256sum stable-openwrt-x86-64-generic-squashfs-combined.img.gz
+```
+
+A matching digest confirms file integrity. It does not confirm hardware compatibility or successful boot.
+
+### 3. Prepare the target
+
+Before writing anything:
+
+1. Back up files and configuration from the destination disk. Writing a combined image replaces its partition table and contents.
+2. Prepare recovery media or keep the old, known-good system disk available.
+3. Confirm whether the machine boots in BIOS or UEFI mode.
+4. Disconnect other disks if you could confuse them with the destination.
+
+### 4. Write a combined disk image
+
+On Linux, list disks by model and size, then identify the **whole destination disk**. Unmount its partitions first. The example below is destructive: replace `/dev/sdX` only after checking the output of `lsblk`.
+
+```sh
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+gzip -dc stable-openwrt-x86-64-generic-squashfs-combined.img.gz | sudo dd of=/dev/sdX bs=16M status=progress conv=fsync
+```
+
+For UEFI, use the filename ending in `-efi.img.gz`. Use the whole disk such as `/dev/sdX` or `/dev/nvme0n1`, not a partition such as `/dev/sdX1` or `/dev/nvme0n1p1`. Check the destination again before pressing Enter; `dd` does not ask for confirmation.
+
+### 5. Boot an ISO
+
+Write the ISO to a separate USB device using an image-writing utility. Choose that USB device from the firmware boot menu and confirm how OpenWrt's ISO mode behaves on your hardware before writing to an internal disk. Keep the original disk unchanged until the recovery route is known to work. BIOS systems use the non-`efi` ISO; UEFI systems use the `-efi.iso` file.
+
+## First boot
+
+Connect one computer directly to a LAN port. On a standalone default LAN, OpenWrt commonly uses `192.168.1.1`; browse to `http://192.168.1.1/`. If that subnet is already used on your network, disconnect the upstream network and check the device console. If the image is placed behind an upstream router or configured as a bridge, find its assigned address in that router's DHCP leases instead.
+
+The default login name is `root`. The image does not include a project-set root password. OpenWrt may initially allow local or LuCI access without a password; set a strong root password immediately from the console with `passwd` or through LuCI before using LAN services. Never leave the device's management services exposed to WAN.
+
+Do not guess which physical port is LAN or WAN. Port assignment depends on the PC's NIC order and this generic target cannot know a vendor's silk-screen labels. Use the local console, connect one port at a time, and observe link/address behavior. For multiple adapters, label ports after confirming their roles.
+
+Included services need your review:
+
+- **LuCI:** Chinese language packages and the MaoFan theme are selected. Default standalone LAN address is commonly `192.168.1.1`; local network configuration can differ.
+- **OpenClash:** Installed without a subscription, proxy profile or user configuration. Add and inspect your own configuration before enabling it.
+- **Tailscale:** The daemon is enabled, but the node is not enrolled. Authorize it with your own tailnet after boot.
+- **ttyd:** The first-boot configuration attempts to enable it on LAN and uses `/bin/login`. Set the root password first.
+- **UPnP:** Configured in secure mode for the LAN-facing network. Review whether your network should allow it.
+- **TurboACC:** Selected integration includes Full Cone NAT support. Confirm package and kernel-module state on the running device before relying on a feature.
+
+## Build firmware
+
+This section is for people compiling firmware. Ordinary users can install a release without Bun, uv or Just.
+
+### Host requirements
+
+Use Linux x86-64 with a case-sensitive filesystem, working symlinks, Git, network access to `git.openwrt.org` and GitHub, and about 80 GB of free space as a practical starting point. A full build can take hours. Install the current host dependencies from the [OpenWrt build system guide](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem).
+
+For Debian or Ubuntu, the common package names are:
+
+```sh
+sudo apt update
+sudo apt install build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
+```
+
+The project checks Bun 1.5.0, uv 0.14.0, Python 3.15.3 and Just 1.60.0 as declared in [`contracts/standard.json`](contracts/standard.json). Install Bun and uv using their official instructions. uv runs the pinned Just version below.
+
+### Compile
 
 ```sh
 git clone https://github.com/hughzadora/openwrt-x86-64-turboacc.git
 cd openwrt-x86-64-turboacc
+bun install --frozen-lockfile
+uv tool run --from rust-just==1.60.0 just check
 ./scripts/build-firmware --channel stable --prepare-only
 ./scripts/build-firmware --channel stable
 ```
 
-The preparation command fetches pinned source and prepares feeds, integration and configuration under ignored `build/`. A full firmware build can take hours.
+The preparation command downloads the locked OpenWrt 25.12.7 source, prepares feeds and integration packages, writes the configuration seed and runs `make defconfig`; it does not compile firmware. The full command builds the selected packages and images. The default job count follows the host CPU count. If memory is tight, reduce parallelism with `./scripts/build-firmware --channel stable --jobs 4` (use an integer appropriate for your host).
 
-## Outputs and release
+The maintained package and target configuration is in [`scripts/generate-config-seed.sh`](scripts/generate-config-seed.sh). Do not treat generated `build/upstream-stable/.config` as the source of truth. Source locks and package provenance are described in [`patches/README.md`](patches/README.md).
 
-Collected images, manifest, checksums and provenance inputs are written under `build/out-stable/`. Verify `SHA256SUMS.txt` before using any artifact. A successful build proves compilation and artifact collection; it does not prove that an image boots or updates correctly on every machine.
+## Outputs
 
-The project uses an immutable linear `v0.1.N` release sequence. The rebuilt main commit establishes `v0.1.0`; later first-parent commits increment the final component. See [versioning](docs/reference/versioning.md) for exact release evidence and recovery rules.
+The build collects artifacts in the ignored directory `build/out-stable/`:
 
-## Development
+- `stable-*-combined*.img.gz` — complete compressed disk images.
+- `stable-*-image*.iso` — BIOS or UEFI ISO images.
+- `stable-*-generic.manifest` — packages selected in the image.
+- `stable-*-kernel.bin` — kernel only, not a complete disk image.
+- `stable-luci-app-turboacc-*.apk` — separately collected TurboACC package.
+- `build-manifest.json` — repository, OpenWrt, feed and integration revisions plus artifact names.
+- `SHA256SUMS.txt` — checksums for collected artifacts and the build manifest.
+- `build.log` — full build output after successful artifact collection.
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md), then use the pinned Bun toolchain and `just` commands listed in [the development guide](docs/development/guide.md). `INDEX.md` maps repository ownership and authoritative configuration.
+The active build log is `build/out-stable-build.log`; after successful collection it is moved to `build/out-stable/build.log`. Confirm `build-manifest.json` has the `repo_sha` you intended, then run `sha256sum --check SHA256SUMS.txt` in `build/out-stable/`.
+
+## Troubleshooting and recovery
+
+- **No LuCI page:** Connect a single client directly to a LAN port, set the client's address to the same subnet if needed, and try `http://192.168.1.1/`. Check link lights and the local console. If the PC has several NICs, identify ports one at a time.
+- **No root login:** There is no project-provided password. Set one at the local console. If a password is already set and lost, use the matching OpenWrt failsafe or password-reset procedure from the device console.
+- **Build host dependency error:** Install the missing package from the current OpenWrt host guide, then rerun preparation.
+- **Source or feed download error:** Check DNS, proxy and outbound access to `git.openwrt.org` and GitHub. The build uses pinned revisions; it should not be “fixed” by switching to a floating branch.
+- **TurboACC package missing:** Read the earliest failure in the build log and inspect the matching inputs under `patches/turboacc/`. Do not copy files from a different revision.
+- **Required config symbol missing:** Check package-feed installation, `scripts/generate-config-seed.sh` and the first Kconfig error.
+- **Build killed or out of memory:** Reduce `--jobs`, ensure swap and free disk are available, and retry with the same pinned source.
+- **New image does not boot:** Confirm the BIOS/UEFI variant, verify its checksum, inspect the console, and restore the old disk or recovery media prepared before installation.
+
+Back up configuration and application data before upgrading. OpenWrt x86 upgrade behavior depends on the currently installed layout and source version; follow the matching upstream x86 instructions for the actual machine. Do not assume an image write or sysupgrade preserves settings. Keep the old image, its checksum and a tested recovery path until the new system is verified.
+
+Build and hosted CI results do not establish physical boot, network, upgrade or rollback compatibility. Test these on the intended device.
 
 ## About
 
-This repository is a thin integration layer over OpenWrt stable rather than a fork of OpenWrt source. It owns the build contract, source revision locks, configuration seed, validation and release provenance. Rill Standard v0.1.42 is consumed as a pinned release dependency; the project retains its own product intent and release evidence.
+This repository is a thin integration layer over OpenWrt stable, not an OpenWrt source fork. It maintains pinned build inputs, configuration, reviewed integration payloads and release provenance. Rill Standard v0.1.42 is consumed as a pinned development dependency.
 
 ## License
 
-Repository-owned build scripts, documentation and original integration material are licensed under the MIT License; see [LICENSE](LICENSE). Vendored TurboACC and MaoFan materials retain their declared upstream licenses. OpenWrt and other third-party components retain their own notices and licenses.
+This project inherits OpenWrt's GPL-2.0-only license for repository-owned material; see [LICENSE](LICENSE). Vendored TurboACC, MaoFan and other third-party components keep their own upstream license notices. The root license does not change their terms.
 
 ## Acknowledgments
 
@@ -64,4 +164,4 @@ Repository-owned build scripts, documentation and original integration material 
 - [mufeng05/turboacc](https://github.com/mufeng05/turboacc) for TurboACC packages and kernel/netfilter patches.
 - [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) for the MaoFan theme.
 
-Exact revisions and required notices are maintained with the pinned build inputs and under `patches/`.
+Exact source revisions and required notices are maintained with the pinned inputs and under `patches/`.

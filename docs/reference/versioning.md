@@ -14,6 +14,10 @@ OpenWrt source, feed, TurboACC and MaoFan identities are recorded in the build m
 
 The release candidate is the full commit recorded as `repo_sha` in `build/out-stable/build-manifest.json`. Publication requires that commit to be an ancestor of `origin/main`, a successful hosted `CI` run for that exact main commit, valid collected artifacts and checksums, and an unused derived tag. Local build or `gh act` simulation is not hosted CI evidence. Neither proves physical hardware acceptance.
 
+Before publication, create `build/release-evidence.json` from the exact candidate's real checks. Its top-level fields are `manifestSha256` (SHA-256 of the exact `build-manifest.json` bytes) and `report` (the Standard evidence object). `report.candidate` must equal the manifest `repo_sha`; its contract toolchain, commit policy and documentation sections must exactly match `contracts/standard.json`. `report.outcomes` must contain exactly the publisher's required outcome keys, including accessibility/usability and whole-product rebuild. Each outcome must be `PASS`, cite existing repository-relative evidence, and have matching quality check metrics. `hosted-ci` must cite the successful exact-SHA Actions run URL. The publisher rejects stale hashes, unsafe paths, missing evidence and pending outcomes. Do not copy a previous candidate's evidence record or mark an unperformed check as passed.
+
+The exact evidence record is intentionally generated after the merged candidate's complete repository gate and firmware build. It is not committed because it includes the final commit and generated manifest digest. Keep it under ignored `build/` and retain it with the release review materials.
+
 Each release carries the firmware artifacts, manifest, `provenance.json` and `SHA256SUMS.txt`. Provenance records the repository, commit, tag, channel, upstream identities, and each artifact's SHA-256 and byte size. The publisher verifies staged checksums and reads back the published tag target.
 
 ## Procedure
