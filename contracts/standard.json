@@ -36,13 +36,9 @@
     "acknowledgmentsHeading": "Acknowledgments",
     "repositoryIndex": "INDEX.md",
     "authoritativeDocs": [
-      "docs/README.md",
       "docs/development/guide.md",
-      "docs/operations/home-router.md",
       "docs/reference/standard.md",
-      "docs/reference/versioning.md",
-      "docs/reference/delivery-metrics.md",
-      "docs/reference/router-state.md"
+      "docs/reference/versioning.md"
     ],
     "languageMirrors": ["README.zh-CN.md"],
     "tableOfContents": "required",

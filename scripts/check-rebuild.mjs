@@ -74,6 +74,13 @@ for (const retainedPath of exactRetentions) {
     throw new Error(`retained path changed or missing: ${retainedPath}`);
   }
 }
+const consolidatedDocs = new Map([
+  ["docs/README.md", "INDEX.md"],
+  ["scripts/README.md", "INDEX.md"],
+  ["docs/operations/home-router.md", "README.md"],
+  ["docs/reference/router-state.md", "README.md"],
+  ["docs/reference/delivery-metrics.md", "docs/reference/standard.md"],
+]);
 const dispositions = {};
 for (const path of Object.keys(baselineTree.files)) {
   if (exactRetentions.includes(path)) {
@@ -130,7 +137,7 @@ for (const path of Object.keys(baselineTree.files)) {
     path.startsWith("scripts/") ||
     path === "patches/README.md"
   ) {
-    const target = path;
+    const target = consolidatedDocs.get(path) ?? path;
     dispositions[path] = {
       action: "replace",
       rationale:

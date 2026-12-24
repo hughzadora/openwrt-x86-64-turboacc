@@ -1,6 +1,6 @@
 # Build Integration Inputs
 
-Navigation: [Documentation portal](../docs/README.md) · [English README](../README.md) · [简体中文 README](../README.zh-CN.md)
+Navigation: [Repository index](../INDEX.md) · [English README](../README.md) · [简体中文 README](../README.zh-CN.md)
 
 ## Responsibility
 

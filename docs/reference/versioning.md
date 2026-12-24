@@ -44,4 +44,4 @@ Never reset or rewrite `main` to recover. After landing, corrective work uses a 
 - [Rill Standard contract](standard.md)
 - [Development guide](../development/guide.md)
 - [Build inputs](../../patches/README.md)
-- [Delivery metrics](delivery-metrics.md)
+- [Delivery metrics](standard.md#delivery-metrics)
