@@ -1,17 +1,14 @@
-# Delivery Metrics and Evidence
+# Delivery metrics and evidence
 
-For each substantive delivery, record the actual evidence in its pull request or other owning delivery record. Do not create a separate tracker for routine work.
+Record actual metrics with each substantive delivery in its owning Issue or PR. The machine-validated shape is `DeliveryMetricsSchema` in `@rill/standard`; this guide explains what each field means.
 
-| Field | Record |
-| --- | --- |
-| Candidate | Exact repository commit SHA and, for builds, OpenWrt upstream SHA |
-| Accepted features | User-visible behavior included in the candidate |
-| Elapsed time | Start-to-delivery duration, if tracked by the owning work item |
-| Retries and rework | Attempts, cause, and material corrections |
-| Owner interventions | Decisions or authorization supplied by the Owner |
-| Required checks | Checks required by the project contract |
-| Passed checks | Exact commands and observed results |
-| Limitations | Unavailable or skipped checks and what they leave unverified |
-| Maintenance burden | New ongoing steps, external inputs, or support obligations |
+| Field                                          | Record                                                              |
+| ---------------------------------------------- | ------------------------------------------------------------------- |
+| `startedAt`, `completedAt`, `elapsedMinutes`   | UTC start and completion timestamps and elapsed minutes             |
+| `ownerInterventions`                           | Owner decisions or exceptional authorizations used                  |
+| `retryCount`, `reworkCount`                    | Material retries and corrections, with cause in the delivery record |
+| `qualityChecks.required/passed/failed/skipped` | Exact required gate counts; skipped checks never count as passed    |
+| `acceptedFeatures`                             | Accepted user-visible outcomes                                      |
+| `maintenanceBurden`                            | `low`, `medium`, `high` or `unknown`, with rationale in the record  |
 
-Do not infer physical acceptance from a green build. Record target-system boot, networking, upgrade, and recovery evidence separately when those checks are performed.
+For firmware, also record exact repository and OpenWrt SHAs, hosted CI run, artifact checksums and limitations. A green build does not prove boot, networking, upgrade or recovery on hardware; record those separately when performed.

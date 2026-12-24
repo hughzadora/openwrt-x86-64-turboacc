@@ -1,36 +1,23 @@
-# Rill Standard Adoption
+# Rill Standard contract
 
-This repository is Rill-driven. The installed authority is the immutable
-[Rill Standard v0.1.42](https://github.com/hughzadora/rill/releases/tag/v0.1.42)
-release (`65fde153ab594a5586a5fcf0b0ddbc22eb06b81d`). Rill defines engineering
-outcomes and contracts; this repository owns its configuration, commands,
-checks, and lifecycle. Rill's own Bun/Just-based maintainer toolchain and
-`0.1.N` product release sequence are not copied into this consumer.
+This project consumes the immutable [Rill Standard v0.1.42](https://github.com/hughzadora/rill/releases/tag/v0.1.42) release, source commit `65fde153ab594a5586a5fcf0b0ddbc22eb06b81d`, archive SHA-256 `50d7761db1cc243f2a4d9f8341fdf437a4d1c4b9e286b7088ff4e970caa7a790`. The Bun lockfile pins the released archive. Project commands execute the package's schemas, toolchain checks, commitlint configuration and rebuild gate. Declarations alone do not prove native enforcement; `just check`, hooks and hosted CI provide that evidence.
 
-## Contract mapping
+## Owned contracts and enforcement
 
-| Outcome / contract | Consumer authority | Native enforcement |
-| --- | --- | --- |
-| Product documentation | [README.md](../../README.md), [INDEX.md](../../INDEX.md), [docs/README.md](../README.md) | `./scripts/check-format`, `./scripts/check-links`, `./scripts/repository-check`, hosted CI |
-| About and Acknowledgments | Separate nonempty `## About` and `## Acknowledgments` sections in [README.md](../../README.md) | `./scripts/repository-check` |
-| Commit policy | Conventional Commits with non-empty `Why:` and `How:` body sections | `.githooks/commit-msg`, `./scripts/commit-policy-check`, `.github/workflows/ci.yml` |
-| Versioning and release | [Versioning and release contract](versioning.md) | `./scripts/publish-release`, hosted CI check on exact candidate SHA |
-| Delivery evidence | [Delivery metrics and evidence](delivery-metrics.md) | Build manifest, `SHA256SUMS.txt`, `provenance.json`, release notes |
-| Build integrity | [Build contract](../development/guide.md), [patches/VERIFIED_COMMIT](../../patches/VERIFIED_COMMIT) | `./scripts/build-firmware --channel stable`, hosted CI entrypoint checks |
+| Outcome            | Authority                                                                        | Enforcement and evidence                                                                                |
+| ------------------ | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Toolchain          | `contracts/standard.json`, `package.json`, `bun.lock`, `toolchain/versions.json` | `checkCoreToolchain`, `scripts/check-toolchain.mjs`, frozen Bun install and pinned binary wrappers      |
+| Commit policy      | `commitlint.config.mjs`, `lefthook.yml`                                          | Native commit-msg hook and hosted PR-range validation, with positive and negative cases                 |
+| Documentation      | `README.md`, `README.zh-CN.md`, `INDEX.md`, `docs/`                              | Standard schema, semantic mirror review, About/Acknowledgments checks, formatter and local link checker |
+| Rebuild            | `scripts/check-rebuild.mjs`, Issue #1 dispositions                               | `checkRebuildGate` against the verified fallback snapshot and exact candidate Git tree                  |
+| Delivery integrity | `docs/reference/versioning.md` and release tooling                               | Full build manifest SHA, hosted CI exact SHA, immutable tag, provenance and checksum read-back          |
+| Recovery           | Issue #1 and versioning documentation                                            | Fresh-clone fallback tag verification and a documented recovery branch command                          |
+| Delivery metrics   | `contracts/standard.json` and delivery record                                    | `DeliveryMetricsSchema`, required/passed/skipped counts and evidence references                         |
 
-## Core toolchain scope
+## Applicable toolchain
 
-Rill Standard v0.1.42 inherits a common core toolchain with exact pins
-(Bun 1.5.0, Just 1.60.0, uv 0.14.0, Python 3.15.3, Lefthook 2.3.3,
-`@commitlint/cli` 21.3.0, oxfmt 0.84.0, editorconfig-checker 4.1.0,
-gitleaks 8.30.1, semgrep 1.190.0, rumdl 0.4.3, typos 1.53.0) and applicable
-profiles. This repository currently enforces its native POSIX shell, Python 3,
-Git hook, and hosted CI checks without those additional tools. Inheriting the
-Rill core toolchain and its `checkCoreToolchain` declaration remains an
-explicit follow-up; this adoption does not claim full core-toolchain coverage.
+The project uses the Standard common, JavaScript, shell and GitHub Actions profiles. Bun is the runtime, package manager and script runner. The exact pins are declared in `contracts/standard.json`. JavaScript tools are locked in `bun.lock`; binary validators are downloaded only after SHA-256 verification. Python remains a declared common core runtime but no Python profile applies to this source tree.
 
-## Physical acceptance boundary
+## Product boundary
 
-A compiled and published image proves build and release integrity only. Boot,
-networking, upgrade, and recovery acceptance are recorded separately after
-testing on target hardware; see [install and recovery guidance](../operations/home-router.md).
+The engineering gates establish repository contracts and build evidence. A successful compile or hosted workflow does not prove boot, networking, upgrade, recovery or hardware compatibility. Those require a separate physical acceptance record.

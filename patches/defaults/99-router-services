@@ -1,4 +1,5 @@
 #!/bin/sh
+set -eu
 # First-boot defaults for requested LAN services.
 uci -q set luci.main.mediaurlbase='/luci-static/maofan'
 uci -q set upnpd.config.enabled='1'

@@ -1,0 +1,28 @@
+{
+  "name": "openwrt-x86-64-turboacc",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "bun run scripts/check-toolchain.mjs && bun run scripts/check-standard.mjs && bun run scripts/check-rebuild.mjs && bun run scripts/check-links.mjs && bun run format:check && bun run lint && bun run deps:check",
+    "prepare": "lefthook install --force",
+    "format": "bunx oxfmt --write .",
+    "format:check": "bunx oxfmt --check .",
+    "lint": "bunx oxlint scripts",
+    "deps:check": "bunx depcruise --config .dependency-cruiser.cjs scripts && bunx knip --production --include files,binaries --include-entry-exports",
+    "commit": "bun run scripts/check-commit.mjs",
+    "release:dry-run": "bun run scripts/publish-release.mjs --dry-run"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "@rill/standard": "https://github.com/hughzadora/rill/releases/download/v0.1.42/rill-standard-0.1.42.tgz",
+    "bun-types": "1.5.0",
+    "dependency-cruiser": "18.9.1",
+    "knip": "6.57.0",
+    "lefthook": "2.3.3",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0"
+  },
+  "packageManager": "bun@1.5.0"
+}

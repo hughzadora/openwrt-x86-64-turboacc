@@ -4,7 +4,7 @@ This repository builds firmware from OpenWrt and third-party inputs. Security fi
 
 ## Supported versions
 
-Security reports should identify the exact repository revision and OpenWrt source revision from the build manifest. The project currently supports the OpenWrt 25.12 stable channel pinned by release tag. Review later OpenWrt stable security releases and update the lock deliberately.
+Security reports should identify the exact repository revision and OpenWrt source revision from the build manifest. The project supports the single OpenWrt 25.12 stable channel pinned by `patches/VERIFIED_COMMIT`. Review later stable security releases and update that lock deliberately.
 
 ## Reporting vulnerabilities
 

@@ -1,84 +1,43 @@
-# Versioning and Release Contract
+# Versioning and release contract
 
-This file is the single authoritative source for release identity, version
-numbering, and publication checks in this repository. It implements the
-delivery-integrity outcome of the installed Rill Standard v0.1.42: exact
-candidate identity, version, provenance, artifacts, release checks, and
-recoverable records. The linear sequence follows Rill's first-parent release
-model; the repository owns its own checks and artifact names.
+This document is the authoritative source for release identity, numbering, publication checks and recovery. The consumer uses pinned Rill Standard v0.1.42 outcomes and owns the native implementation.
 
-## Version scheme and baseline
+## Version sequence
 
-- The immutable version baseline is `v0.1.0`, tagged on the first repository
-  commit `126996f5c75e279eeffa672028295fc928cb573e`.
-- Every accepted first-parent commit on `main` after `v0.1.0` is exactly one
-  release candidate: `v0.1.N`, where `N` is the first-parent distance from the
-  baseline (`v0.1.1`, `v0.1.2`, ...). Documentation and dependency merges count.
-- Releases are append-only. A tag is never moved, deleted, or reused for a
-  different commit. Every new release increments `N` by one; no `latest` alias,
-  pre-release suffix, or parallel channel is used.
-- The baseline SHA is the single source of truth in `scripts/publish-release`;
-  `git rev-list --first-parent v0.1.0..origin/main` derives the sequence.
-- Upstream OpenWrt identity (`v25.12.7`, exact commit, feed pins, TurboACC pin,
-  MaoFan pin) belongs in `build-manifest.json` and `provenance.json`, never in
-  the repository tag.
+The new release series starts at `v0.1.0`, created on the merged commit that completes the Rill Standard rebuild. The first-parent commit distance from that exact baseline determines subsequent releases: the baseline is `v0.1.0`, its next first-parent commit is `v0.1.1`, then `v0.1.2`, and so on. Releases are immutable and append-only. Calendar tags and pre-release suffixes are not part of the release series.
 
-### Historical calendar releases
+The publisher reads the baseline tag from the remote after the first release exists. For the initial release, it accepts only the current `origin/main` commit and only when no remote `v0.1.0` exists. Old local tags are stale and must never be pushed or used as a baseline. A tag or release conflict blocks publication; the publisher does not move or delete an existing tag.
 
-`v26.12`, `v26.12.2`, and `v26.12.3` are immutable calendar-tagged firmware
-releases published from `a7edd5f72f5de58cfa8aca888ffd30d5b537e81d` before the
-linear `v0.1.N` scheme was adopted. They remain unchanged for download
-compatibility and are not part of the `v0.1.N` first-parent sequence. A draft
-`v26.12.4` release also exists from the same commit; it is unpublished and
-awaits the Owner's decision. New releases use `v0.1.N` only; calendar tags are
-not created again.
+OpenWrt source, feed, TurboACC and MaoFan identities are recorded in the build manifest and provenance. They do not determine repository version numbering.
 
-## Candidate identity
+## Candidate and evidence
 
-A release candidate is the exact repository commit recorded as `repo_sha` in
-`build/out-stable/build-manifest.json`. The tag must target that commit and
-match the first-parent sequence derived from `v0.1.0`. The script refuses
-publication when:
+The release candidate is the full commit recorded as `repo_sha` in `build/out-stable/build-manifest.json`. Publication requires that commit to be an ancestor of `origin/main`, a successful hosted `CI` run for that exact main commit, valid collected artifacts and checksums, and an unused derived tag. Local build or `gh act` simulation is not hosted CI evidence. Neither proves physical hardware acceptance.
 
-- the tag format does not match `v0.1.N` with `N >= 1`, already exists locally
-  or on GitHub, or does not match the next sequence position for `repo_sha`;
-- `repo_sha` is not a full lowercase 40-character commit id present in this
-  repository, does not descend from `v0.1.0`, or is not on `origin/main`;
-- the collected artifact list, checksums, or manifest provenance are invalid;
-- hosted CI has no successful `CI` workflow run on `push` to `main` for that
-  exact `repo_sha`.
+Each release carries the firmware artifacts, manifest, `provenance.json` and `SHA256SUMS.txt`. Provenance records the repository, commit, tag, channel, upstream identities, and each artifact's SHA-256 and byte size. The publisher verifies staged checksums and reads back the published tag target.
 
-A successful local build is not proof of hosted CI or physical hardware
-acceptance. Firmware compilation is local and is not part of hosted CI.
-
-## Published record
-
-Each release carries the collected firmware artifacts,
-`manifest-stable.json`, `SHA256SUMS.txt`, and `provenance.json`. The provenance
-asset records the repository, exact commit, tag, channel, upstream commit and
-feed pins, third-party pins, and the SHA-256 digest and byte size of every
-collected artifact. `SHA256SUMS.txt` covers all staged files including
-`provenance.json`. After creation, the publisher reads back the tag target and
-the release asset set to confirm the published state.
-
-Existing releases are verified, never rewritten. If an existing release does
-not satisfy this contract, publication is blocked until the conflict is
-understood; the historical release is not altered.
-
-## Release procedure
+## Procedure
 
 ```sh
-./scripts/build-firmware --channel stable
-./scripts/publish-release --dry-run
-./scripts/publish-release
+just build
+just release-dry-run
+# After hosted CI and artifact review:
+bun run scripts/publish-release.mjs
 ```
 
-The version is derived automatically from the first-parent sequence; `--tag`
-accepts an explicit `v0.1.N` only when it matches that sequence.
+## Recovery
+
+The pre-rebuild state is preserved at annotated tag `fallback/whole-product-2026-12-24`, targeting `13259b0ee9ae2457a3bfb5a3a23c774ba3554024`. Restore a separate branch with:
+
+```sh
+git switch -c recovery/whole-product fallback/whole-product-2026-12-24
+```
+
+Never reset or rewrite `main` to recover. After landing, corrective work uses a normal PR from current `main`.
 
 ## References
 
-- [Rill Standard adoption](standard.md)
+- [Rill Standard contract](standard.md)
 - [Development guide](../development/guide.md)
-- [Build and release scripts](../../scripts/README.md)
-- [Delivery metrics and evidence](delivery-metrics.md)
+- [Build inputs](../../patches/README.md)
+- [Delivery metrics](delivery-metrics.md)

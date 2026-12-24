@@ -1,98 +1,67 @@
 # OpenWrt x86-64 TurboACC
 
-A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems. The image includes OpenClash, TurboACC, MaoFan as the default LuCI theme, Tailscale Community, ttyd, UPnP, nftables Full Cone NAT, and TCP BBR. Upstream source is fetched into ignored local build state.
+A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems, integrating OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP. This repository owns the build contract and reviewed integration inputs; upstream source and generated build trees stay outside version control.
 
-[GPL-2.0](LICENSE) · [Documentation](INDEX.md) · [Security](SECURITY.md)
+[简体中文](README.zh-CN.md) · [GPL-2.0](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
 
-## Table of Contents
+## Table of contents
 
 - [What it builds](#what-it-builds)
 - [Requirements](#requirements)
 - [Quick start](#quick-start)
-- [Build outputs](#build-outputs)
-- [Versioning and releases](#versioning-and-releases)
-- [Repository map](#repository-map)
-- [About](#about)
+- [Outputs and release](#outputs-and-release)
 - [Development](#development)
+- [About](#about)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
 
 ## What it builds
 
-The supported target is OpenWrt 25.12 stable, x86/64, generic profile. The OpenWrt v25.12.7 release and its official feed commits are pinned. The image selects OpenClash, TurboACC with Full Cone NAT support, the TCP BBR kernel module, MaoFan, Tailscale and its LuCI Community app, ttyd with its LuCI app, and the nftables UPnP daemon with its LuCI app. MaoFan is selected as the default LuCI theme on first boot. UPnP and ttyd are enabled on LAN; ttyd runs `/bin/login`. The Tailscale daemon is enabled without credentials or network enrollment; the owner must authorize the node after boot. OpenClash is installed and awaits a user supplied configuration. UPnP uses the package's secure mode. No management ports are opened on WAN.
+The supported target is OpenWrt 25.12 stable, x86/64, generic profile. The selected image includes OpenClash, TurboACC with Full Cone NAT support, the TCP BBR kernel module, MaoFan as the default LuCI theme, Tailscale and its LuCI Community app, ttyd and its LuCI app, plus the nftables UPnP daemon and LuCI app. ttyd and UPnP are configured for LAN use. Tailscale is not enrolled; authorize the node after boot. OpenClash requires a user supplied configuration. No management ports are opened on WAN.
 
-TurboACC kernel patches match Linux 6.12, while firewall4, nftables, and libnftnl patches are selected by the versions in the locked OpenWrt source. Official feeds use the revisions recorded in the v25.12.7 source tree. OpenClash and MaoFan theme inputs are pinned separately; only the named packages are integrated from those projects.
-
-This build is for generic x86-64 hardware. Device compatibility, storage layout, NIC support, and firmware update behavior depend on the actual system. Keep a recovery path and verify the target before writing an image to a disk.
+The OpenWrt source and official feeds are pinned by the build contract. OpenClash and MaoFan inputs are separately pinned. TurboACC integration is carried under `patches/`. Hardware compatibility, storage layout, NIC support and update behavior depend on the target system. Keep a recovery path before writing an image.
 
 ## Requirements
 
-- Linux x86-64 with the packages required by the [OpenWrt build system](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem).
-- Git, Bash, curl, Python 3.8+, GNU make, a C compiler, and `sha256sum`.
-- Network access to `git.openwrt.org`, GitHub, and the configured package feeds.
-- Adequate disk space for a full OpenWrt build tree; 80 GB or more is a practical starting point.
+- Linux x86-64 and the packages required by the [OpenWrt build system](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem).
+- Git, Bash, curl, Python, GNU make, a C compiler and `sha256sum`.
+- Network access to `git.openwrt.org`, GitHub and configured package feeds.
+- About 80 GB of free disk space is a practical starting point for a full build.
 
 ## Quick start
 
 ```sh
 git clone https://github.com/hughzadora/openwrt-x86-64-turboacc.git
 cd openwrt-x86-64-turboacc
-
-# Prepare pinned OpenWrt stable source, feeds, integration, and config.
 ./scripts/build-firmware --channel stable --prepare-only
-
-# Build firmware and collect images, checksums, and provenance.
 ./scripts/build-firmware --channel stable
 ```
 
-The first command prepares `build/upstream-stable/`; generated source and build data stay under ignored `build/`. A full build can take hours.
+The preparation command fetches pinned source and prepares feeds, integration and configuration under ignored `build/`. A full firmware build can take hours.
 
-## Build outputs
+## Outputs and release
 
-Collected artifacts are written to `build/out-stable/` with the `stable-` prefix. The output contains upstream produced BIOS and EFI combined images, ISO images, the kernel image, target manifest, `SHA256SUMS.txt`, and `build-manifest.json`. The manifest records the exact OpenWrt commit, repository commit, build time, and artifacts.
+Collected images, manifest, checksums and provenance inputs are written under `build/out-stable/`. Verify `SHA256SUMS.txt` before using any artifact. A successful build proves compilation and artifact collection; it does not prove that an image boots or updates correctly on every machine.
 
-Publish an immutable GitHub Release only after reviewing the artifacts and their checksums:
-
-```sh
-./scripts/publish-release --dry-run
-./scripts/publish-release
-```
-
-A successful build proves compilation and artifact collection. It does not prove that an image boots or updates correctly on every x86-64 machine.
-
-## Versioning and releases
-
-Releases follow the linear `v0.1.N` sequence from the immutable `v0.1.0` baseline (`126996f5c75e279eeffa672028295fc928cb573e`): each accepted first-parent commit on `main` produces the next version and one immutable GitHub Release with `SHA256SUMS.txt` and `provenance.json`. The version is derived from the build manifest's `repo_sha`, which must also have a successful hosted `CI` run on `main`. Historical calendar-tagged firmware releases (`v26.12`, `v26.12.2`, `v26.12.3`, plus draft `v26.12.4`) remain unchanged for download compatibility. See [Versioning and release contract](docs/reference/versioning.md) and [Rill Standard adoption](docs/reference/standard.md).
-
-## Repository map
-
-See [INDEX.md](INDEX.md) for ownership, navigation, configuration, validation, and recovery pointers.
-
-## About
-
-This repository is a thin, pinned integration layer over upstream OpenWrt 25.12 stable rather than a fork of OpenWrt source. It owns the build contract, feed and third-party revision locks, configuration seed, validation gates, and release provenance; upstream source and generated build state stay outside tracked files. It is Rill-driven under the installed [Rill Standard v0.1.42](docs/reference/standard.md), with the Owner retaining product intent and physical hardware acceptance.
+The project uses an immutable linear `v0.1.N` release sequence. The rebuilt main commit establishes `v0.1.0`; later first-parent commits increment the final component. See [versioning](docs/reference/versioning.md) for exact release evidence and recovery rules.
 
 ## Development
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before preparing changes. The repository validation entrypoint is:
+Read [CONTRIBUTING.md](CONTRIBUTING.md), then use the pinned Bun toolchain and `just` commands listed in [the development guide](docs/development/guide.md). `INDEX.md` maps repository ownership and authoritative configuration.
 
-```sh
-./scripts/repository-check
-```
+## About
 
-Commits use Conventional Commits and include non-empty `Why:` and `How:` body sections. Enable the local hook with `git config core.hooksPath .githooks`.
+This repository is a thin integration layer over OpenWrt stable rather than a fork of OpenWrt source. It owns the build contract, source revision locks, configuration seed, validation and release provenance. Rill Standard v0.1.42 is consumed as a pinned release dependency; the project retains its own product intent and release evidence.
 
 ## License
 
-The repository's build scripts, documentation, and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). Vendored TurboACC code declares GPL-3.0-only and MaoFan declares Apache-2.0. OpenWrt and other third-party components retain their upstream notices and licenses; this repository does not relicense them.
+Repository-owned build scripts, documentation and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). Vendored TurboACC and MaoFan materials retain their declared upstream licenses. OpenWrt and other third-party components retain their own notices and licenses.
 
 ## Acknowledgments
 
-Thanks to the upstream maintainers and contributors:
+- [OpenWrt](https://github.com/openwrt/openwrt) for the stable build system and official feeds.
+- [kenzok8/small-package](https://github.com/kenzok8/small-package) for the integrated OpenClash package.
+- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) for TurboACC packages and kernel/netfilter patches.
+- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) for the MaoFan theme.
 
-- [OpenWrt](https://github.com/openwrt/openwrt), release `v25.12.7` (`9b2171e9c4934faed2e074f9075c26686b55b505`), for the stable build system and official feeds.
-- [kenzok8/small-package](https://github.com/kenzok8/small-package), revision `2d75cb64aafb9ccd9ceba424d9aea3021255af83`, for the OpenClash package.
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc), revision `ae412f5dffb2199bdd6c0a02a7bcba31ae0e544e`, for TurboACC packages and kernel/netfilter patches.
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan), revision `b462e42bf99ee4f79a8592eab0c0f06af734decb`, for the MaoFan theme.
-
-Third-party notices and component license declarations govern their respective files.
+Exact revisions and required notices are maintained with the pinned build inputs and under `patches/`.
