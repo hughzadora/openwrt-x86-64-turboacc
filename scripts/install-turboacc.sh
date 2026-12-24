@@ -112,5 +112,7 @@ do
   }
 done
 mkdir -p "$SOURCE_DIR/files/etc/uci-defaults"
-install -m 0755 "$ROOT/patches/defaults/99-router-services" "$SOURCE_DIR/files/etc/uci-defaults/99-router-services"
+for defaults in 97-package-mirror 98-net-autodetect 99-router-services; do
+  install -m 0755 "$ROOT/patches/defaults/$defaults" "$SOURCE_DIR/files/etc/uci-defaults/$defaults"
+done
 printf 'ok: installed TurboACC for kernel %s; package versions were matched without replacing upstream Makefiles\n' "$kernel_version"
