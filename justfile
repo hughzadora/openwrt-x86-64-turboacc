@@ -3,6 +3,7 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 check:
     bun run check
     bun scripts/test-release-evidence.mjs
+    bun scripts/test-release-publisher.mjs
     uv tool run rumdl==0.4.3 check --disable MD013 .
     uv tool run typos==1.53.0 . --exclude 'patches/**'
     uv tool run semgrep==1.190.0 scan --config auto scripts

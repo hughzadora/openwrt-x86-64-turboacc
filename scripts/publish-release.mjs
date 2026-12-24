@@ -113,16 +113,12 @@ for (const name of manifest.artifacts) {
   const source = path.join(output, name);
   const data = await readFile(source);
   const listed = sourceLines.find((line) => line.name === name);
-  verifyArtifactBytes(data, listed.digest, name);
+  const sha256 = verifyArtifactBytes(data, listed.digest, name);
   await writeFile(path.join(stage, name), data, { flag: "wx" });
-  stagedArtifacts.push({ name, data });
+  stagedArtifacts.push({ name, size: data.length, sha256 });
 }
 await writeFile(path.join(stage, "manifest-stable.json"), manifestBytes, { flag: "wx" });
-const assets = stagedArtifacts.map(({ name, data }) => ({
-  name,
-  size: data.length,
-  sha256: createHash("sha256").update(data).digest("hex"),
-}));
+const assets = stagedArtifacts;
 assets.push({
   name: "manifest-stable.json",
   size: manifestBytes.length,
