@@ -30,6 +30,7 @@ const tree = (commit) => {
 };
 const baselineTree = tree(baseline);
 const exactRetentions = [
+  "LICENSE",
   ...Object.keys(baselineTree.files).filter(
     (path) => path.startsWith("patches/maofan/") || path.startsWith("patches/turboacc/"),
   ),
@@ -78,7 +79,7 @@ for (const path of Object.keys(baselineTree.files)) {
   if (exactRetentions.includes(path)) {
     dispositions[path] = {
       action: "retain",
-      rationale: "Preserve the exact baseline license or approved upstream integration input.",
+      rationale: "Preserve the exact baseline license and approved upstream integration inputs.",
     };
   } else if (
     path.startsWith(".githooks/") ||
@@ -115,7 +116,6 @@ for (const path of Object.keys(baselineTree.files)) {
     };
   } else if (
     [
-      "LICENSE",
       ".gitattributes",
       ".gitignore",
       "AGENTS.md",

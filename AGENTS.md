@@ -10,7 +10,7 @@ This repository owns a pinned OpenWrt 25.12 stable build for generic x86-64 with
 - Keep one authoritative source for each setting; update English and Simplified Chinese README mirrors when public behavior changes.
 - Keep generated output under ignored `build/`. Never commit firmware artifacts, private keys, credentials, personal machine data or real network configuration.
 - Review provenance and exact revisions before changing external inputs or execution behavior.
-- Preserve upstream license notices. The root MIT license applies to repository-owned material and does not relicense third-party components.
+- Preserve upstream and inherited OpenWrt license notices. The repository's GPL-2.0-only license applies to repository-owned material and does not relicense third-party components.
 - Do not claim reproducibility beyond manifest-pinned revisions or hardware compatibility from compilation.
 
 ## Validation

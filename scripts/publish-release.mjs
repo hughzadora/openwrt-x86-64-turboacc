@@ -1,7 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFile, mkdir, cp, writeFile } from "node:fs/promises";
+import { readFile, mkdtemp, cp, writeFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
+import { StandardContractSchema, checkDeliveryGate } from "@rill/standard";
 
 const root = process.cwd();
 const repo = "hughzadora/openwrt-x86-64-turboacc";
@@ -10,6 +11,20 @@ const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 const commit = manifest.repo_sha;
 if (!/^[0-9a-f]{40}$/.test(commit))
   throw new Error("build manifest repo_sha must be a full lowercase commit SHA");
+if (
+  manifest.channel !== "stable" ||
+  !Array.isArray(manifest.artifacts) ||
+  manifest.artifacts.length === 0
+)
+  throw new Error("build manifest must identify the stable channel and at least one artifact");
+if (new Set(manifest.artifacts).size !== manifest.artifacts.length)
+  throw new Error("build manifest contains duplicate artifact names");
+for (const name of manifest.artifacts) {
+  if (typeof name !== "string" || !name || path.basename(name) !== name)
+    throw new Error(`invalid artifact name in build manifest: ${name}`);
+  if (!name.startsWith("stable-") || !/\.(?:img\.gz|iso|manifest|bin|apk)$/.test(name))
+    throw new Error(`unsupported release artifact in build manifest: ${name}`);
+}
 execFileSync("git", ["cat-file", "-e", `${commit}^{commit}`]);
 const main = execFileSync("git", ["rev-parse", "origin/main"], { encoding: "utf8" }).trim();
 if (
@@ -66,26 +81,47 @@ const runs = JSON.parse(
     { encoding: "utf8" },
   ),
 );
-if (
-  !runs.workflow_runs?.some(
-    (run) =>
-      run.name === "CI" &&
-      run.head_sha === commit &&
-      run.head_branch === "main" &&
-      run.head_repository?.full_name === repo,
-  )
-)
-  throw new Error("no successful hosted CI run exists for the exact main commit");
+const hostedRun = runs.workflow_runs?.find(
+  (run) =>
+    run.name === "CI" &&
+    run.head_sha === commit &&
+    run.head_branch === "main" &&
+    run.head_repository?.full_name === repo,
+);
+if (!hostedRun) throw new Error("no successful hosted CI run exists for the exact main commit");
 const output = path.join(root, "build/out-stable");
-const stage = path.join(root, `build/release-${tag}`);
-await mkdir(stage, { recursive: true });
-await cp(manifestPath, path.join(stage, "manifest-stable.json"));
-for (const name of manifest.artifacts ?? []) {
+const sourceChecksumText = await readFile(path.join(output, "SHA256SUMS.txt"), "utf8");
+execFileSync("sha256sum", ["--check", "SHA256SUMS.txt"], { cwd: output, stdio: "inherit" });
+const sourceLines = sourceChecksumText
+  .trimEnd()
+  .split("\n")
+  .map((line) => {
+    const match = /^[0-9a-f]{64}  (.+)$/.exec(line);
+    if (!match) throw new Error(`invalid source checksum line: ${line}`);
+    return match[1];
+  });
+const requiredSourceFiles = [...manifest.artifacts, "build-manifest.json"].sort();
+if (JSON.stringify(sourceLines.toSorted()) !== JSON.stringify(requiredSourceFiles))
+  throw new Error("source checksum file does not exactly cover manifest and listed artifacts");
+const requiredImagePatterns = [
+  /^stable-openwrt-x86-64-generic-squashfs-combined\.img\.gz$/,
+  /^stable-openwrt-x86-64-generic-squashfs-combined-efi\.img\.gz$/,
+  /^stable-openwrt-x86-64-generic-image\.iso$/,
+  /^stable-openwrt-x86-64-generic-image-efi\.iso$/,
+];
+for (const pattern of requiredImagePatterns) {
+  if (!manifest.artifacts.some((name) => pattern.test(name)))
+    throw new Error(`build manifest is missing required release image: ${pattern}`);
+}
+
+const stage = await mkdtemp(path.join(root, "build", `release-${tag}-`));
+for (const name of manifest.artifacts) {
   const source = path.join(output, name);
   await cp(source, path.join(stage, name));
 }
+await cp(manifestPath, path.join(stage, "manifest-stable.json"));
 const assets = [];
-for (const name of (await import("node:fs/promises")).readdir(stage)) {
+for (const name of await readdir(stage)) {
   const data = await readFile(path.join(stage, name));
   assets.push({ name, size: data.length, sha256: createHash("sha256").update(data).digest("hex") });
 }
@@ -102,15 +138,78 @@ const provenance = {
 await writeFile(path.join(stage, "provenance.json"), `${JSON.stringify(provenance, null, 2)}\n`);
 const sums = execFileSync(
   "sha256sum",
-  [
-    "--",
-    ...assets.map((asset) => path.join(stage, asset.name)),
-    path.join(stage, "provenance.json"),
-  ],
-  { encoding: "utf8" },
+  ["--", ...assets.map((asset) => asset.name), "provenance.json"],
+  { cwd: stage, encoding: "utf8" },
 );
 await writeFile(path.join(stage, "SHA256SUMS.txt"), sums);
 execFileSync("sha256sum", ["--check", "SHA256SUMS.txt"], { cwd: stage, stdio: "inherit" });
+execFileSync("bun", ["run", "scripts/check-toolchain.mjs"], { cwd: root, stdio: "inherit" });
+execFileSync("bun", ["run", "scripts/check-standard.mjs"], { cwd: root, stdio: "inherit" });
+const contract = StandardContractSchema.parse(
+  JSON.parse(await readFile(path.join(root, "contracts/standard.json"), "utf8")),
+);
+const evidence = {
+  candidate: commit,
+  contract: {
+    ...contract,
+    metrics: {
+      ...contract.metrics,
+      qualityChecks: { required: 5, passed: 5, failed: 0, skipped: 0 },
+    },
+  },
+  outcomes: {
+    "core-toolchain": {
+      status: "PASS",
+      implementation: "Pinned Bun, JavaScript tools and released Standard package.",
+      verification: "check-toolchain.mjs and check-standard.mjs passed in this release invocation.",
+      evidence: ["scripts/check-toolchain.mjs", "scripts/check-standard.mjs"],
+    },
+    "release-baseline": {
+      status: "PASS",
+      implementation: "Immutable v0.1.N release sequence and main ancestry check.",
+      verification: `Derived ${tag} from ${commit} on ${main}.`,
+      evidence: ["origin/main ancestry", "remote immutable tag lookup"],
+    },
+    "hosted-ci": {
+      status: "PASS",
+      implementation: "GitHub hosted CI required on the exact main commit.",
+      verification: `Successful hosted CI run ${hostedRun.id} found for ${commit}.`,
+      evidence: [`GitHub Actions run ${hostedRun.id}`],
+    },
+    "firmware-build": {
+      status: "PASS",
+      implementation: "Pinned stable firmware build with source manifest.",
+      verification: `Build manifest repo_sha matches ${commit}.`,
+      evidence: ["build/out-stable/build-manifest.json", "build/out-stable/build.log"],
+    },
+    "artifact-integrity": {
+      status: "PASS",
+      implementation: "Manifest-listed artifacts staged in a unique directory and checksummed.",
+      verification: `${manifest.artifacts.length} source artifacts passed SHA-256 verification: ${sourceSums.trim()}`,
+      evidence: ["build/out-stable/SHA256SUMS.txt", "staged SHA256SUMS.txt"],
+    },
+  },
+};
+const passedOutcomes = Object.values(evidence.outcomes).filter(
+  (row) => row.status === "PASS",
+).length;
+const pendingOutcomes = Object.values(evidence.outcomes).filter(
+  (row) => row.status !== "PASS",
+).length;
+evidence.contract.metrics.qualityChecks = {
+  required: Object.keys(evidence.outcomes).length,
+  passed: passedOutcomes,
+  failed: 0,
+  skipped: pendingOutcomes,
+};
+const delivery = checkDeliveryGate(evidence, [
+  "release-baseline",
+  "hosted-ci",
+  "firmware-build",
+  "artifact-integrity",
+]);
+if (!delivery.accepted)
+  throw new Error(`Rill delivery gate rejected release: ${delivery.pending.join(", ")}`);
 if (process.argv.includes("--dry-run")) {
   console.log(
     `Would publish ${tag} from ${commit} with ${assets.length + 2} assets after hosted CI verification.`,
@@ -136,12 +235,16 @@ if (process.argv.includes("--dry-run")) {
     ],
     { stdio: "inherit" },
   );
-  const ref = execFileSync(
-    "gh",
-    ["api", `repos/${repo}/git/ref/tags/${tag}`, "--jq", ".object.sha"],
+  const publishedTags = execFileSync(
+    "git",
+    ["ls-remote", "--tags", "origin", `refs/tags/${tag}`, `refs/tags/${tag}^{}`],
     { encoding: "utf8" },
-  ).trim();
-  if (ref !== commit) throw new Error(`published tag target mismatch: ${ref}`);
+  );
+  const tagObject = publishedTags.split("\n").find((line) => line.endsWith(`refs/tags/${tag}^{}`));
+  const directTag = publishedTags.split("\n").find((line) => line.endsWith(`refs/tags/${tag}`));
+  const publishedTarget = (tagObject ?? directTag)?.split("\t")[0];
+  if (publishedTarget !== commit)
+    throw new Error(`published tag target mismatch: ${publishedTarget ?? "missing tag"}`);
   const published = JSON.parse(
     execFileSync("gh", ["api", `repos/${repo}/releases/tags/${tag}`], { encoding: "utf8" }),
   );
@@ -153,5 +256,25 @@ if (process.argv.includes("--dry-run")) {
   const actualNames = published.assets.map((asset) => asset.name).sort();
   if (JSON.stringify(actualNames) !== JSON.stringify(expectedNames))
     throw new Error("published release asset set differs from staged assets");
+  const expectedDigests = new Map([
+    ...assets.map((asset) => [asset.name, asset.sha256]),
+    [
+      "provenance.json",
+      createHash("sha256")
+        .update(await readFile(path.join(stage, "provenance.json")))
+        .digest("hex"),
+    ],
+    [
+      "SHA256SUMS.txt",
+      createHash("sha256")
+        .update(await readFile(path.join(stage, "SHA256SUMS.txt")))
+        .digest("hex"),
+    ],
+  ]);
+  for (const asset of published.assets) {
+    const expected = expectedDigests.get(asset.name);
+    if (!expected || asset.digest !== `sha256:${expected}`)
+      throw new Error(`published release asset digest mismatch: ${asset.name}`);
+  }
   console.log(`Published and verified https://github.com/${repo}/releases/tag/${tag}`);
 }
