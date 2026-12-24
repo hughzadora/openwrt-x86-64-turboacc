@@ -1,12 +1,11 @@
 #!/bin/sh
 # Point the official OpenWrt package feeds at the USTC mirror on first boot.
-# The third-party small_package feed is not mirrored and keeps its URL.
+# The build-only small_package feed has no published OpenWrt index.
 
 mirror='https://mirrors.ustc.edu.cn/openwrt/'
 
 for list in /etc/apk/repositories.d/*.list; do
   [ -f "$list" ] || continue
-  sed -i "/small_package/!s|https://downloads\.openwrt\.org/|$mirror|g" "$list"
+  sed -i '/^https:\/\/downloads\.openwrt\.org\/.*\/small_package\/packages\.adb$/d' "$list" || exit 1
+  sed -i "s|https://downloads\.openwrt\.org/|$mirror|g" "$list" || exit 1
 done
-
-exit 0
