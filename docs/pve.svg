@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="284" viewBox="0 0 840 284" role="img" aria-labelledby="title desc">
+  <title id="title">OpenWrt on Proxmox VE</title>
+  <desc id="desc">Verify the compressed disk, unpack it and import it. Boot with SeaBIOS. Example with isolated LAN and separate WAN bridges.</desc>
+  <rect width="840" height="284" rx="16" fill="#11263a"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="#f5faff" font-size="18">
+    <g fill="none" stroke="#77d9e7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M60 39l16-6 16 6v13q0 13-16 20-16-7-16-20z M68 51l6 6 11-12"/>
+      <path d="M271 34h33v36h-33z M287 34v17m-6-6 6 6 6-6 M281 60h12"/>
+      <path d="M507 31v27m-10-10 10 10 10-10 M489 55v15h36V55"/>
+      <path d="M739 33v19m-10-13a18 18 0 1 0 20 0"/>
+      <path d="M130 52h98m-8-7 8 7-8 7 M349 52h98m-8-7 8 7-8 7 M576 52h98m-8-7 8 7-8 7"/>
+    </g>
+    <text x="76" y="103">SHA-256</text><text x="287" y="103">.gz → .img</text>
+    <text x="507" y="103">qm disk import</text><text x="739" y="103">SeaBIOS</text>
+    <path d="M28 128H812" stroke="#455d74"/>
+    <path d="M130 211H710" stroke="#77d9e7" stroke-width="3"/>
+    <g fill="#1e3c55" stroke="#77d9e7" stroke-width="2">
+      <rect x="26" y="179" width="170" height="64" rx="10"/>
+      <rect x="301" y="152" width="238" height="108" rx="12"/>
+      <rect x="644" y="179" width="170" height="64" rx="10"/>
+    </g>
+    <text x="111" y="217">LAN bridge</text><text x="729" y="217">WAN bridge</text>
+    <text x="248" y="197">eth0</text><text x="592" y="197">eth1</text>
+    <text x="420" y="185" font-size="21" font-weight="bold">OpenWrt</text>
+    <text x="420" y="215">PVE / QEMU</text><text x="420" y="242" fill="#a9e8f1">virtio0</text>
+  </g>
+</svg>
