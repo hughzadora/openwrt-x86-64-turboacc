@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -14,7 +15,6 @@ const projectRoot = process.cwd();
 const tempRoot = await mkdtemp(path.join(os.tmpdir(), "release-evidence-test-"));
 const fixtureRoot = path.join(tempRoot, "repo");
 const outsideFile = path.join(tempRoot, "outside.md");
-const commit = "a".repeat(40);
 const manifestSha256 = "b".repeat(64);
 const hostedRunId = 123;
 const contract = StandardContractSchema.parse(
@@ -30,10 +30,35 @@ const imageArtifacts = [
 try {
   await mkdir(path.join(fixtureRoot, "build/out-stable"), { recursive: true });
   await mkdir(path.join(fixtureRoot, "scripts"), { recursive: true });
-  await writeFile(path.join(fixtureRoot, "README.md"), `candidate ${commit}\n`);
-  await writeFile(path.join(fixtureRoot, "scripts/check-rebuild.mjs"), `export {}; // ${commit}\n`);
+  await writeFile(path.join(fixtureRoot, "README.md"), "fixture documentation\n");
+  await writeFile(path.join(fixtureRoot, "scripts/check-rebuild.mjs"), "export {};\n");
   await writeFile(outsideFile, "outside fixture\n");
   await symlink(outsideFile, path.join(fixtureRoot, "outside-link"));
+  const gitEnv = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null" };
+  execFileSync("git", ["init", "-q", "-b", "main", fixtureRoot], { env: gitEnv });
+  execFileSync("git", ["add", "README.md", "scripts/check-rebuild.mjs"], {
+    cwd: fixtureRoot,
+    env: gitEnv,
+  });
+  execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=Evidence Fixture",
+      "-c",
+      "user.email=evidence@example.invalid",
+      "commit",
+      "-q",
+      "-m",
+      "fixture candidate",
+    ],
+    { cwd: fixtureRoot, env: gitEnv },
+  );
+  const commit = execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: fixtureRoot,
+    encoding: "utf8",
+  }).trim();
+  assert.equal(contract.metrics.qualityChecks.required, requiredOutcomes.length);
   await writeFile(
     path.join(fixtureRoot, "build/out-stable/build-manifest.json"),
     `{"repo_sha":"${commit}"}\n`,
@@ -143,13 +168,35 @@ try {
     validateReleaseEvidence({ ...context, evidence: escapedEvidence }),
     /escapes repository/,
   );
-  const emptyPath = path.join(fixtureRoot, "empty.md");
-  await writeFile(emptyPath, "");
   const emptyEvidence = makeEvidence();
   emptyEvidence.report.outcomes["whole-product-rebuild"].evidence = ["empty.md"];
+  await writeFile(path.join(fixtureRoot, "empty.md"), "");
   await assert.rejects(
     validateReleaseEvidence({ ...context, evidence: emptyEvidence }),
     /empty evidence file/,
+  );
+
+  // A tracked evidence file edited after the candidate commit is stale even if
+  // the edit looks plausible; only the candidate tree binds it.
+  await writeFile(path.join(fixtureRoot, "README.md"), `${commit}\n`);
+  await assert.rejects(
+    validateReleaseEvidence({ ...context, evidence: makeEvidence() }),
+    /differs from the candidate commit/,
+  );
+  await writeFile(path.join(fixtureRoot, "README.md"), "fixture documentation\n");
+  assert.equal(
+    (await validateReleaseEvidence({ ...context, evidence: makeEvidence() })).candidate,
+    commit,
+  );
+
+  // Generated evidence that carries a different candidate SHA is stale.
+  const staleOutput = makeEvidence();
+  staleOutput.report.outcomes.formatting.evidence = ["build/out-stable/stale.txt"];
+  await mkdir(path.join(fixtureRoot, "build/out-stable"), { recursive: true });
+  await writeFile(path.join(fixtureRoot, "build/out-stable/stale.txt"), `${"c".repeat(40)}\n`);
+  await assert.rejects(
+    validateReleaseEvidence({ ...context, evidence: staleOutput }),
+    /does not bind the candidate commit/,
   );
 
   validateArtifactNames(imageArtifacts);
@@ -171,7 +218,10 @@ try {
     () => parseSourceChecksums(`${validChecksums}../outside  ${"f".repeat(64)}\n`, imageArtifacts),
     /invalid or unsafe/,
   );
-  assert.equal(await realpath(path.join(fixtureRoot, "README.md")), evidencePath("README.md"));
+  assert.equal(
+    await realpath(evidencePath("README.md")),
+    path.join(await realpath(fixtureRoot), "README.md"),
+  );
 } finally {
   await rm(tempRoot, { recursive: true, force: true });
 }

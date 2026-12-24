@@ -164,14 +164,6 @@ esac
   const writeBuildInputs = async () => {
     const manifestBytes = Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
     evidence.manifestSha256 = createHash("sha256").update(manifestBytes).digest("hex");
-    await writeFile(
-      path.join(workspace, "README.md"),
-      `# Fixture\n\n## About\n\nCandidate ${manifest.repo_sha}\n\n## Acknowledgments\n`,
-    );
-    await writeFile(
-      path.join(workspace, "scripts/check-rebuild.mjs"),
-      `export {}; // ${manifest.repo_sha}\n`,
-    );
     for (const { name, data } of artifactData)
       await writeFile(path.join(workspace, "build/out-stable", name), data);
     await writeFile(path.join(workspace, "build/out-stable/build-manifest.json"), manifestBytes);

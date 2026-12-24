@@ -1,3 +1,4 @@
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFile, realpath, stat } from "node:fs/promises";
 import path from "node:path";
 import { StandardEvidenceSchema, checkDeliveryGate } from "@rill/standard";
@@ -91,8 +92,35 @@ export async function validateReleaseEvidence({
         throw new Error(`evidence reference is not a regular file for ${key}`);
       const data = await readFile(resolvedPath);
       if (data.length === 0) throw new Error(`empty evidence file for ${key}: ${reference}`);
-      if (key !== "artifact-integrity" && !data.includes(Buffer.from(commit)))
-        throw new Error(`evidence for ${key} does not identify candidate ${commit}`);
+      // The checksum record is generated and cannot contain its own candidate SHA.
+      // It is bound transitively: the publisher verifies its build-manifest.json
+      // digest, and the evidence record pins those exact manifest bytes.
+      const checksumRecord =
+        key === "artifact-integrity" && reference === "build/out-stable/SHA256SUMS.txt";
+      if (!checksumRecord) {
+        const tracked = spawnSync("git", ["rev-parse", "--verify", `${commit}:${reference}`], {
+          cwd: root,
+          encoding: "utf8",
+          stdio: ["ignore", "pipe", "ignore"],
+        });
+        if (tracked.status === 0) {
+          // Source evidence is bound by the candidate tree, so a working-tree
+          // edit made after the candidate commit must not satisfy the gate.
+          const actual = execFileSync("git", ["hash-object", "--", resolvedPath], {
+            cwd: root,
+            encoding: "utf8",
+          }).trim();
+          if (tracked.stdout.trim() !== actual)
+            throw new Error(
+              `evidence file for ${key} differs from the candidate commit: ${reference}`,
+            );
+        } else if (!data.includes(Buffer.from(commit))) {
+          // Generated evidence outside the candidate tree must carry the SHA itself.
+          throw new Error(
+            `generated evidence for ${key} does not bind the candidate commit: ${reference}`,
+          );
+        }
+      }
     }
     if (
       key === "hosted-ci" &&
