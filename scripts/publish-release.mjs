@@ -1,32 +1,30 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { readFile, mkdtemp, cp, writeFile, readdir } from "node:fs/promises";
+import { readFile, mkdtemp, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { createHash } from "node:crypto";
-import { StandardContractSchema, checkDeliveryGate } from "@rill/standard";
+import { StandardContractSchema } from "@rill/standard";
+import { validateReleaseEvidence } from "./release-evidence.mjs";
+import {
+  parseSourceChecksums,
+  validateArtifactNames,
+  verifyArtifactBytes,
+} from "./release-inputs.mjs";
 
 const root = process.cwd();
 const repo = "hughzadora/openwrt-x86-64-turboacc";
 const manifestPath = path.join(root, "build/out-stable/build-manifest.json");
-const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+const manifestBytes = await readFile(manifestPath);
+const manifest = JSON.parse(manifestBytes.toString("utf8"));
+const manifestSha256 = createHash("sha256").update(manifestBytes).digest("hex");
 const commit = manifest.repo_sha;
 if (!/^[0-9a-f]{40}$/.test(commit))
   throw new Error("build manifest repo_sha must be a full lowercase commit SHA");
-if (
-  manifest.channel !== "stable" ||
-  !Array.isArray(manifest.artifacts) ||
-  manifest.artifacts.length === 0
-)
-  throw new Error("build manifest must identify the stable channel and at least one artifact");
-if (new Set(manifest.artifacts).size !== manifest.artifacts.length)
-  throw new Error("build manifest contains duplicate artifact names");
-for (const name of manifest.artifacts) {
-  if (typeof name !== "string" || !name || path.basename(name) !== name)
-    throw new Error(`invalid artifact name in build manifest: ${name}`);
-  if (!name.startsWith("stable-") || !/\.(?:img\.gz|iso|manifest|bin|apk)$/.test(name))
-    throw new Error(`unsupported release artifact in build manifest: ${name}`);
-}
+if (manifest.channel !== "stable")
+  throw new Error("build manifest must identify the stable channel");
+validateArtifactNames(manifest.artifacts);
 execFileSync("git", ["cat-file", "-e", `${commit}^{commit}`]);
-const main = execFileSync("git", ["rev-parse", "origin/main"], { encoding: "utf8" }).trim();
+execFileSync("git", ["fetch", "--no-tags", "origin", "main"]);
+const main = execFileSync("git", ["rev-parse", "FETCH_HEAD"], { encoding: "utf8" }).trim();
 if (
   spawnSync("git", ["merge-base", "--is-ancestor", commit, main], { stdio: "ignore" }).status !== 0
 )
@@ -50,6 +48,11 @@ if (remoteTags.length) {
       .status !== 0
   )
     throw new Error("remote v0.1.0 baseline is not in main history");
+  if (
+    spawnSync("git", ["merge-base", "--is-ancestor", baseline, commit], { stdio: "ignore" })
+      .status !== 0
+  )
+    throw new Error("build commit does not descend from the remote v0.1.0 baseline");
   const distance = Number(
     execFileSync("git", ["rev-list", "--count", "--first-parent", `${baseline}..${commit}`], {
       encoding: "utf8",
@@ -68,9 +71,14 @@ const existingRemoteTag = execFileSync(
 if (existingRemoteTag)
   throw new Error(`remote tag ${tag} already exists; immutable releases cannot be reused`);
 const existingRelease = spawnSync("gh", ["release", "view", tag, "--repo", repo], {
-  stdio: "ignore",
+  encoding: "utf8",
 });
 if (existingRelease.status === 0) throw new Error(`GitHub release ${tag} already exists`);
+if (
+  existingRelease.status !== 1 ||
+  !/release not found/i.test(`${existingRelease.stdout}\n${existingRelease.stderr}`)
+)
+  throw new Error(`could not verify GitHub release absence for ${tag}`);
 const runs = JSON.parse(
   execFileSync(
     "gh",
@@ -91,40 +99,35 @@ const hostedRun = runs.workflow_runs?.find(
 if (!hostedRun) throw new Error("no successful hosted CI run exists for the exact main commit");
 const output = path.join(root, "build/out-stable");
 const sourceChecksumText = await readFile(path.join(output, "SHA256SUMS.txt"), "utf8");
+const sourceLines = parseSourceChecksums(sourceChecksumText, manifest.artifacts);
+const manifestChecksum = sourceLines.find((line) => line.name === "build-manifest.json");
+verifyArtifactBytes(manifestBytes, manifestChecksum.digest, "build-manifest.json");
 execFileSync("sha256sum", ["--check", "SHA256SUMS.txt"], { cwd: output, stdio: "inherit" });
-const sourceLines = sourceChecksumText
-  .trimEnd()
-  .split("\n")
-  .map((line) => {
-    const match = /^[0-9a-f]{64}  (.+)$/.exec(line);
-    if (!match) throw new Error(`invalid source checksum line: ${line}`);
-    return match[1];
-  });
-const requiredSourceFiles = [...manifest.artifacts, "build-manifest.json"].sort();
-if (JSON.stringify(sourceLines.toSorted()) !== JSON.stringify(requiredSourceFiles))
-  throw new Error("source checksum file does not exactly cover manifest and listed artifacts");
-const requiredImagePatterns = [
-  /^stable-openwrt-x86-64-generic-squashfs-combined\.img\.gz$/,
-  /^stable-openwrt-x86-64-generic-squashfs-combined-efi\.img\.gz$/,
-  /^stable-openwrt-x86-64-generic-image\.iso$/,
-  /^stable-openwrt-x86-64-generic-image-efi\.iso$/,
-];
-for (const pattern of requiredImagePatterns) {
-  if (!manifest.artifacts.some((name) => pattern.test(name)))
-    throw new Error(`build manifest is missing required release image: ${pattern}`);
-}
+for (const key of ["upstream_sha", "turboacc_sha", "maofan_sha"])
+  if (!/^[0-9a-f]{40}$/.test(manifest[key] ?? ""))
+    throw new Error(`build manifest ${key} must be a full lowercase commit SHA`);
 
 const stage = await mkdtemp(path.join(root, "build", `release-${tag}-`));
+const stagedArtifacts = [];
 for (const name of manifest.artifacts) {
   const source = path.join(output, name);
-  await cp(source, path.join(stage, name));
+  const data = await readFile(source);
+  const listed = sourceLines.find((line) => line.name === name);
+  verifyArtifactBytes(data, listed.digest, name);
+  await writeFile(path.join(stage, name), data, { flag: "wx" });
+  stagedArtifacts.push({ name, data });
 }
-await cp(manifestPath, path.join(stage, "manifest-stable.json"));
-const assets = [];
-for (const name of await readdir(stage)) {
-  const data = await readFile(path.join(stage, name));
-  assets.push({ name, size: data.length, sha256: createHash("sha256").update(data).digest("hex") });
-}
+await writeFile(path.join(stage, "manifest-stable.json"), manifestBytes, { flag: "wx" });
+const assets = stagedArtifacts.map(({ name, data }) => ({
+  name,
+  size: data.length,
+  sha256: createHash("sha256").update(data).digest("hex"),
+}));
+assets.push({
+  name: "manifest-stable.json",
+  size: manifestBytes.length,
+  sha256: createHash("sha256").update(manifestBytes).digest("hex"),
+});
 const provenance = {
   repository: repo,
   commit,
@@ -148,157 +151,14 @@ execFileSync("bun", ["run", "scripts/check-standard.mjs"], { cwd: root, stdio: "
 const contract = StandardContractSchema.parse(
   JSON.parse(await readFile(path.join(root, "contracts/standard.json"), "utf8")),
 );
-const evidence = {
-  candidate: commit,
-  contract: {
-    ...contract,
-    metrics: {
-      ...contract.metrics,
-      qualityChecks: { required: 16, passed: 0, failed: 0, skipped: 16 },
-    },
-  },
-  outcomes: {
-    "delivery-integrity": {
-      status: "PASS",
-      implementation:
-        "Immutable tag, manifest, provenance and checksums are verified before publish.",
-      verification: `Derived ${tag} from ${commit}; source and staged SHA-256 checks passed.`,
-      evidence: ["build/out-stable/SHA256SUMS.txt", "staged SHA256SUMS.txt"],
-    },
-    "product-craft": {
-      status: "PASS",
-      implementation: "Product scope, use steps, prerequisites and limitations are documented.",
-      verification: "Exact candidate README and docs checks passed.",
-      evidence: ["README.md", "README.zh-CN.md"],
-    },
-    "documentation-contract": {
-      status: "UNVERIFIED",
-      implementation:
-        "English canonical README, Simplified Chinese mirror, index and authoritative docs.",
-      verification: "See exact candidate local link and format checks.",
-      evidence: ["GitHub Actions CI on candidate", "README.md", "README.zh-CN.md"],
-    },
-    "security-privacy": {
-      status: "UNVERIFIED",
-      implementation: "Pinned workflow/toolchain inputs and secret scanning.",
-      verification: "See exact candidate security checks.",
-      evidence: ["GitHub Actions CI on candidate"],
-    },
-    "compatibility-migration": {
-      status: "UNVERIFIED",
-      implementation: "Whole-product path disposition and preserved product contract.",
-      verification: "See exact candidate rebuild gate.",
-      evidence: ["GitHub Actions CI on candidate"],
-    },
-    "reliability-recovery": {
-      status: "UNVERIFIED",
-      implementation: "Pinned-source build and documented restore procedure.",
-      verification: "See build and target-device recovery evidence.",
-      evidence: ["build/out-stable/build-manifest.json", "hardware acceptance record"],
-    },
-    "verification-review": {
-      status: "UNVERIFIED",
-      implementation: "Required local and hosted gates plus policy review.",
-      verification: "See exact candidate CI and review records.",
-      evidence: ["GitHub Actions CI on candidate", "PR review state"],
-    },
-    "repeatability-evidence": {
-      status: "UNVERIFIED",
-      implementation: "Pinned Standard, source revisions and build manifest.",
-      verification: "See fresh shallow clone and exact build manifest.",
-      evidence: ["build-manifest.json", "fresh shallow clone check"],
-    },
-    "distributed-commit-policy": {
-      status: "UNVERIFIED",
-      implementation: "Conventional Commits with Why/How hooks and range validation.",
-      verification: "See exact candidate hook and hosted CI results.",
-      evidence: ["GitHub Actions CI on candidate"],
-    },
-    formatting: {
-      status: "UNVERIFIED",
-      implementation: "Pinned formatter, Markdown and spelling gates.",
-      verification: "See exact candidate formatting output.",
-      evidence: ["GitHub Actions CI on candidate"],
-    },
-    "link-integrity": {
-      status: "UNVERIFIED",
-      implementation: "Repository-native Markdown link checker.",
-      verification: "See exact candidate link check.",
-      evidence: ["GitHub Actions CI on candidate"],
-    },
-    "delivery-metrics": {
-      status: "UNVERIFIED",
-      implementation: "Standard-validated delivery record.",
-      verification: "See exact candidate delivery metrics.",
-      evidence: ["contracts/standard.json"],
-    },
-    "core-toolchain": {
-      status: "UNVERIFIED",
-      implementation: "Pinned Bun, JavaScript tools and released Standard package.",
-      verification: "See the exact candidate's repository gate evidence.",
-      evidence: ["GitHub Actions CI on candidate", "local just check on candidate"],
-    },
-    "release-baseline": {
-      status: "PASS",
-      implementation: "Immutable v0.1.N release sequence and main ancestry check.",
-      verification: `Derived ${tag} from ${commit} on ${main}.`,
-      evidence: ["origin/main ancestry", "remote immutable tag lookup"],
-    },
-    "hosted-ci": {
-      status: "PASS",
-      implementation: "GitHub hosted CI required on the exact main commit.",
-      verification: `Successful hosted CI run ${hostedRun.id} found for ${commit}.`,
-      evidence: [`GitHub Actions run ${hostedRun.id}`],
-    },
-    "firmware-build": {
-      status: "PASS",
-      implementation: "Pinned stable firmware build with source manifest.",
-      verification: `Build manifest repo_sha matches ${commit}.`,
-      evidence: ["build/out-stable/build-manifest.json", "build/out-stable/build.log"],
-    },
-    "artifact-integrity": {
-      status: "PASS",
-      implementation: "Manifest-listed artifacts staged in a unique directory and checksummed.",
-      verification: `${manifest.artifacts.length} source artifacts passed SHA-256 verification: ${sourceChecksumText.trim()}`,
-      evidence: ["build/out-stable/SHA256SUMS.txt", "staged SHA256SUMS.txt"],
-    },
-  },
-};
-const requiredOutcomes = [
-  "compatibility-migration",
-  "core-toolchain",
-  "delivery-integrity",
-  "delivery-metrics",
-  "distributed-commit-policy",
-  "documentation-contract",
-  "formatting",
-  "hosted-ci",
-  "link-integrity",
-  "product-craft",
-  "reliability-recovery",
-  "repeatability-evidence",
-  "security-privacy",
-  "verification-review",
-  "firmware-build",
-  "artifact-integrity",
-];
-const missingRequired = requiredOutcomes.filter((key) => !Object.hasOwn(evidence.outcomes, key));
-if (missingRequired.length)
-  throw new Error(`delivery evidence missing: ${missingRequired.join(", ")}`);
-if (evidence.candidate !== commit) throw new Error(`delivery evidence is not bound to ${commit}`);
-const passedOutcomes = requiredOutcomes.filter(
-  (key) => evidence.outcomes[key].status === "PASS",
-).length;
-const pendingOutcomes = requiredOutcomes.length - passedOutcomes;
-evidence.contract.metrics.qualityChecks = {
-  required: requiredOutcomes.length,
-  passed: passedOutcomes,
-  failed: 0,
-  skipped: pendingOutcomes,
-};
-const delivery = checkDeliveryGate(evidence, requiredOutcomes);
-if (!delivery.accepted || delivery.pending.length)
-  throw new Error(`Rill delivery gate rejected release: ${delivery.pending.join(", ")}`);
+await validateReleaseEvidence({
+  evidence: JSON.parse(await readFile(path.join(root, "build/release-evidence.json"), "utf8")),
+  commit,
+  manifestSha256,
+  contract,
+  root,
+  hostedRunId: hostedRun.id,
+});
 if (process.argv.includes("--dry-run")) {
   console.log(
     `Would publish ${tag} from ${commit} with ${assets.length + 2} assets after hosted CI verification.`,
