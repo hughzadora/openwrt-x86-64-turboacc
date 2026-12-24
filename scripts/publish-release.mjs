@@ -154,15 +154,89 @@ const evidence = {
     ...contract,
     metrics: {
       ...contract.metrics,
-      qualityChecks: { required: 5, passed: 5, failed: 0, skipped: 0 },
+      qualityChecks: { required: 16, passed: 0, failed: 0, skipped: 16 },
     },
   },
   outcomes: {
-    "core-toolchain": {
+    "delivery-integrity": {
       status: "PASS",
+      implementation:
+        "Immutable tag, manifest, provenance and checksums are verified before publish.",
+      verification: `Derived ${tag} from ${commit}; source and staged SHA-256 checks passed.`,
+      evidence: ["build/out-stable/SHA256SUMS.txt", "staged SHA256SUMS.txt"],
+    },
+    "product-craft": {
+      status: "PASS",
+      implementation: "Product scope, use steps, prerequisites and limitations are documented.",
+      verification: "Exact candidate README and docs checks passed.",
+      evidence: ["README.md", "README.zh-CN.md"],
+    },
+    "documentation-contract": {
+      status: "UNVERIFIED",
+      implementation:
+        "English canonical README, Simplified Chinese mirror, index and authoritative docs.",
+      verification: "See exact candidate local link and format checks.",
+      evidence: ["GitHub Actions CI on candidate", "README.md", "README.zh-CN.md"],
+    },
+    "security-privacy": {
+      status: "UNVERIFIED",
+      implementation: "Pinned workflow/toolchain inputs and secret scanning.",
+      verification: "See exact candidate security checks.",
+      evidence: ["GitHub Actions CI on candidate"],
+    },
+    "compatibility-migration": {
+      status: "UNVERIFIED",
+      implementation: "Whole-product path disposition and preserved product contract.",
+      verification: "See exact candidate rebuild gate.",
+      evidence: ["GitHub Actions CI on candidate"],
+    },
+    "reliability-recovery": {
+      status: "UNVERIFIED",
+      implementation: "Pinned-source build and documented restore procedure.",
+      verification: "See build and target-device recovery evidence.",
+      evidence: ["build/out-stable/build-manifest.json", "hardware acceptance record"],
+    },
+    "verification-review": {
+      status: "UNVERIFIED",
+      implementation: "Required local and hosted gates plus policy review.",
+      verification: "See exact candidate CI and review records.",
+      evidence: ["GitHub Actions CI on candidate", "PR review state"],
+    },
+    "repeatability-evidence": {
+      status: "UNVERIFIED",
+      implementation: "Pinned Standard, source revisions and build manifest.",
+      verification: "See fresh shallow clone and exact build manifest.",
+      evidence: ["build-manifest.json", "fresh shallow clone check"],
+    },
+    "distributed-commit-policy": {
+      status: "UNVERIFIED",
+      implementation: "Conventional Commits with Why/How hooks and range validation.",
+      verification: "See exact candidate hook and hosted CI results.",
+      evidence: ["GitHub Actions CI on candidate"],
+    },
+    formatting: {
+      status: "UNVERIFIED",
+      implementation: "Pinned formatter, Markdown and spelling gates.",
+      verification: "See exact candidate formatting output.",
+      evidence: ["GitHub Actions CI on candidate"],
+    },
+    "link-integrity": {
+      status: "UNVERIFIED",
+      implementation: "Repository-native Markdown link checker.",
+      verification: "See exact candidate link check.",
+      evidence: ["GitHub Actions CI on candidate"],
+    },
+    "delivery-metrics": {
+      status: "UNVERIFIED",
+      implementation: "Standard-validated delivery record.",
+      verification: "See exact candidate delivery metrics.",
+      evidence: ["contracts/standard.json"],
+    },
+    "core-toolchain": {
+      status: "UNVERIFIED",
       implementation: "Pinned Bun, JavaScript tools and released Standard package.",
-      verification: "check-toolchain.mjs and check-standard.mjs passed in this release invocation.",
-      evidence: ["scripts/check-toolchain.mjs", "scripts/check-standard.mjs"],
+      verification: "See the exact candidate's repository gate evidence.",
+      evidence: ["GitHub Actions CI on candidate", "local just check on candidate"],
     },
     "release-baseline": {
       status: "PASS",
@@ -185,30 +259,45 @@ const evidence = {
     "artifact-integrity": {
       status: "PASS",
       implementation: "Manifest-listed artifacts staged in a unique directory and checksummed.",
-      verification: `${manifest.artifacts.length} source artifacts passed SHA-256 verification: ${sourceSums.trim()}`,
+      verification: `${manifest.artifacts.length} source artifacts passed SHA-256 verification: ${sourceChecksumText.trim()}`,
       evidence: ["build/out-stable/SHA256SUMS.txt", "staged SHA256SUMS.txt"],
     },
   },
 };
-const passedOutcomes = Object.values(evidence.outcomes).filter(
-  (row) => row.status === "PASS",
+const requiredOutcomes = [
+  "compatibility-migration",
+  "core-toolchain",
+  "delivery-integrity",
+  "delivery-metrics",
+  "distributed-commit-policy",
+  "documentation-contract",
+  "formatting",
+  "hosted-ci",
+  "link-integrity",
+  "product-craft",
+  "reliability-recovery",
+  "repeatability-evidence",
+  "security-privacy",
+  "verification-review",
+  "firmware-build",
+  "artifact-integrity",
+];
+const missingRequired = requiredOutcomes.filter((key) => !Object.hasOwn(evidence.outcomes, key));
+if (missingRequired.length)
+  throw new Error(`delivery evidence missing: ${missingRequired.join(", ")}`);
+if (evidence.candidate !== commit) throw new Error(`delivery evidence is not bound to ${commit}`);
+const passedOutcomes = requiredOutcomes.filter(
+  (key) => evidence.outcomes[key].status === "PASS",
 ).length;
-const pendingOutcomes = Object.values(evidence.outcomes).filter(
-  (row) => row.status !== "PASS",
-).length;
+const pendingOutcomes = requiredOutcomes.length - passedOutcomes;
 evidence.contract.metrics.qualityChecks = {
-  required: Object.keys(evidence.outcomes).length,
+  required: requiredOutcomes.length,
   passed: passedOutcomes,
   failed: 0,
   skipped: pendingOutcomes,
 };
-const delivery = checkDeliveryGate(evidence, [
-  "release-baseline",
-  "hosted-ci",
-  "firmware-build",
-  "artifact-integrity",
-]);
-if (!delivery.accepted)
+const delivery = checkDeliveryGate(evidence, requiredOutcomes);
+if (!delivery.accepted || delivery.pending.length)
   throw new Error(`Rill delivery gate rejected release: ${delivery.pending.join(", ")}`);
 if (process.argv.includes("--dry-run")) {
   console.log(
