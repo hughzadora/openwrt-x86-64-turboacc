@@ -1,0 +1,23 @@
+#!/bin/sh
+# First-boot network mode. The x86 board defaults create a standalone LAN on
+# eth0 and only add a DHCP WAN when eth1 exists. With a single Ethernet port,
+# join the existing network as a client instead of serving a separate LAN.
+
+[ -f /etc/config/network ] || exit 0
+eth_count=0
+for dev in /sys/class/net/eth*; do
+  [ -e "$dev" ] || continue
+  eth_count=$((eth_count + 1))
+done
+[ "$eth_count" -eq 1 ] || exit 0
+[ "$(uci -q get network.lan.proto)" = "static" ] || exit 0
+[ -n "$(uci -q get network.wan)" ] && exit 0
+
+uci -q delete network.lan.ipaddr
+uci -q delete network.lan.ip6assign
+uci -q set network.lan.proto='dhcp'
+uci -q set dhcp.lan.ignore='1'
+uci -q commit network
+uci -q commit dhcp
+
+exit 0

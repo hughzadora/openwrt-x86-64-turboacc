@@ -82,7 +82,7 @@ Use the **BIOS combined** image as a QEMU disk. Keep the PVE management bridge u
 
 ![Verify, unpack and import the disk into PVE. Boot virtio0 with eth0 on an isolated LAN and eth1 on a separate WAN bridge.](docs/pve.svg)
 
-**1.** In **Create VM**, choose no installation media, SeaBIOS, 2 cores and 1024 MiB RAM. Skip the blank disk and leave the VM stopped. Add two VirtIO NICs on separate isolated bridges without physical ports or DHCP servers.
+**1.** In **Create VM**, choose no installation media, SeaBIOS, 2 cores and 1024 MiB RAM. Skip the blank disk and leave the VM stopped. Add two VirtIO NICs on separate isolated bridges without physical ports or DHCP servers. A single VirtIO NIC also works: the guest then joins that bridge network as a DHCP client.
 
 **2.** Copy the BIOS `.img.gz` and `SHA256SUMS.txt` from the same release to a new directory on the VM's node. Verify the image there as above. Stop on a mismatch. In the node shell, replace `101` with the new VM ID and `local-lvm` with storage that accepts disk images.
 
@@ -101,15 +101,17 @@ Back up the working VM before upgrades. If routing fails, disconnect the new VM 
 
 ## First boot
 
-Connect one computer directly to a LAN port. On a standalone default LAN, OpenWrt commonly uses `192.168.1.1`; browse to `http://192.168.1.1/`. If that subnet is already used on your network, disconnect the upstream network and check the device console. If the image is placed behind an upstream router or configured as a bridge, find its assigned address in that router's DHCP leases instead.
+Network mode depends on how many Ethernet ports the machine has. With two or more ports, the first port is the standalone LAN (`192.168.1.1`) and the second is a DHCP WAN; connect one computer directly to a LAN port and browse to `http://192.168.1.1/`. With a single port, the intended side-router (bypass router) use, the device joins the existing network as a DHCP client and its LAN DHCP server stays off; find the assigned address in the upstream router's leases. If that subnet is already used on your network, disconnect the upstream network and check the device console.
 
 The default login name is `root`. The image does not include a project-set root password. OpenWrt may initially allow local or LuCI access without a password; set a strong root password immediately from the console with `passwd` or through LuCI before using LAN services. Never leave the device's management services exposed to WAN.
 
 Do not guess which physical port is LAN or WAN. Port assignment depends on the PC's NIC order and this generic target cannot know a vendor's silk-screen labels. Use the local console, connect one port at a time, and observe link/address behavior. For multiple adapters, label ports after confirming their roles.
 
+Official package feeds default to the USTC mirror (`https://mirrors.ustc.edu.cn/openwrt/`) so `apk` works from mainland China. The third-party `small_package` feed keeps its original URL. Change the host in `/etc/apk/repositories.d/distfeeds.list` to use another mirror.
+
 Included services need your review:
 
-- **LuCI:** Chinese language packages and the MaoFan theme are selected. Default standalone LAN address is commonly `192.168.1.1`; local network configuration can differ.
+- **LuCI:** Chinese language packages and the MaoFan theme are selected. With two or more ports the standalone LAN is `192.168.1.1`; with one port use the address assigned by the upstream network.
 - **OpenClash:** Installed without a subscription, proxy profile or user configuration. Add and inspect your own configuration before enabling it.
 - **Tailscale:** The daemon is enabled, but the node is not enrolled. Authorize it with your own tailnet after boot.
 - **ttyd:** The first-boot configuration attempts to enable it on LAN and uses `/bin/login`. Set the root password first.

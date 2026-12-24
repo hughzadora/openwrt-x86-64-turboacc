@@ -9,7 +9,7 @@ check:
     uv tool run semgrep==1.190.0 scan --config auto scripts
     toolchain/tool.sh gitleaks protect --staged --redact
     git ls-files -co --exclude-standard | while IFS= read -r file; do case "$file" in LICENSE|patches/*|node_modules/*|build/*) continue ;; esac; toolchain/tool.sh editorconfig-checker "$file"; done
-    toolchain/tool.sh shellcheck --severity=style scripts/build-firmware scripts/install-turboacc.sh toolchain/tool.sh
+    toolchain/tool.sh shellcheck --severity=style scripts/build-firmware scripts/install-turboacc.sh toolchain/tool.sh patches/defaults/97-package-mirror patches/defaults/98-net-autodetect
     toolchain/tool.sh actionlint .github/workflows/*.yml
     bun run scripts/check-workflows.mjs
 
