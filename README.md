@@ -80,10 +80,7 @@ Write the ISO to a separate USB device using an image-writing utility. Choose th
 
 Use the **BIOS combined** image as a QEMU disk. Keep the PVE management bridge unchanged. Never run the physical disk `dd` command on the host.
 
-```mermaid
-flowchart LR
-    A[Verify SHA-256] --> B[Unpack RAW] --> C[Import disk] --> D[Boot virtio0]
-```
+![Verify, unpack and import the disk into PVE. Boot virtio0 with eth0 on an isolated LAN and eth1 on a separate WAN bridge.](docs/pve.svg)
 
 **1.** In **Create VM**, choose no installation media, SeaBIOS, 2 cores and 1024 MiB RAM. Skip the blank disk and leave the VM stopped. Add two VirtIO NICs on separate isolated bridges without physical ports or DHCP servers.
 
@@ -99,12 +96,6 @@ gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
 **4.** Start the VM. In **Console**, run `passwd`, then `ip link` and `uci show network`. Match MAC addresses to PVE devices before assigning bridges. Test LuCI from a client VM on the isolated LAN. Check for subnet and DHCP conflicts before connecting the uplink.
 
 Example from a local QEMU boot of v0.1.0 with two VirtIO NICs. LAN used `192.168.1.1/24` and WAN used DHCP. Check your own port order.
-
-```mermaid
-flowchart LR
-    Client[Test VM] --- LAN[Isolated bridge] ---|eth0 LAN| Router[OpenWrt] ---|eth1 WAN| WAN[Separate bridge]
-    WAN -. After checks .-> Gateway[Uplink]
-```
 
 Back up the working VM before upgrades. If routing fails, disconnect the new VM and restore the backup with the original bridge assignments. See the [PVE disk import reference](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import).
 

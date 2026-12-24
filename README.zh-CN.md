@@ -80,10 +80,7 @@ UEFI 设备使用文件名带 `-efi.img.gz` 的镜像。目标应是 `/dev/sdX` 
 
 使用 **BIOS 整盘镜像** 作为 QEMU 系统盘。保留 PVE 管理网桥原有配置，切勿在宿主机上执行物理写盘命令 `dd`。
 
-```mermaid
-flowchart LR
-    A[校验 SHA-256] --> B[解压 RAW] --> C[导入磁盘] --> D[从 virtio0 启动]
-```
+![校验并解压镜像，导入 PVE 后从 virtio0 启动。示例中 eth0 接隔离 LAN，eth1 接独立 WAN。](docs/pve.svg)
 
 **1.** 在 **创建虚拟机** 中选择不使用安装介质、SeaBIOS、2 核、1024 MiB 内存。跳过空白磁盘，暂不启动。添加两块 VirtIO 网卡，分别接入两个无物理上联、无 DHCP 服务的隔离网桥。
 
@@ -98,13 +95,7 @@ gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
 
 **4.** 启动虚拟机，在 **控制台** 运行 `passwd` 设置密码，再用 `ip link` 和 `uci show network` 核对 MAC 地址与 PVE 网卡的对应关系。先从隔离 LAN 上的测试虚拟机访问 LuCI，排除网段和 DHCP 冲突后再接上联。
 
-本地 QEMU 双 VirtIO 网卡启动 v0.1.0 的示例如下。LAN 地址为 `192.168.1.1/24`，WAN 使用 DHCP。实际端口顺序以控制台为准。
-
-```mermaid
-flowchart LR
-    Client[测试虚拟机] --- LAN[隔离网桥] ---|eth0 LAN| Router[OpenWrt] ---|eth1 WAN| WAN[独立网桥]
-    WAN -. 检查通过后 .-> Gateway[上联网络]
-```
+本地 QEMU 双 VirtIO 网卡启动 v0.1.0 的实测结果见上图。LAN 地址为 `192.168.1.1/24`，WAN 使用 DHCP。实际端口顺序以控制台为准。
 
 升级前备份可用的虚拟机。若路由异常，断开新虚拟机的网络，恢复备份及原网桥映射。详见 [PVE 磁盘导入说明](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import)。
 
