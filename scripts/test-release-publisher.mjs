@@ -70,7 +70,7 @@ esac
   assert.equal(run("git", ["init", "--bare", remote], baseTemp).status, 0);
   assert.equal(run("git", ["init", "-b", "main", workspace], baseTemp).status, 0);
   for (const [key, value] of Object.entries({
-    user: "release-test",
+    name: "release-test",
     email: "release-test@invalid.example",
   }))
     assert.equal(run("git", ["config", `user.${key}`, value], workspace).status, 0);
