@@ -118,6 +118,8 @@ mkdir -p "$SOURCE_DIR/files/bin" "$SOURCE_DIR/files/etc/uci-defaults"
 sed '/^if \[ ! -s \/etc\/config\/network \]; then$/a\
   touch /tmp/router-new-network' "$generator" > "$SOURCE_DIR/files/bin/config_generate"
 chmod 0755 "$SOURCE_DIR/files/bin/config_generate"
+# Reused overlays can still contain the retired, unguarded network default.
+rm -f "$SOURCE_DIR/files/etc/uci-defaults/98-net-autodetect"
 for defaults in 97-package-mirror 99-router-services 99-router-side-router; do
   install -m 0755 "$ROOT/patches/defaults/$defaults" "$SOURCE_DIR/files/etc/uci-defaults/$defaults"
 done
