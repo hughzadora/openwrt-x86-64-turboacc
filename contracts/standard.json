@@ -60,8 +60,8 @@
     "ownerInterventions": 2,
     "retryCount": 8,
     "reworkCount": 4,
-    "qualityChecks": { "required": 16, "passed": 16, "failed": 0, "skipped": 0 },
-    "acceptedFeatures": 1,
-    "maintenanceBurden": "medium"
+    "qualityChecks": { "required": 16, "passed": 0, "failed": 0, "skipped": 16 },
+    "acceptedFeatures": 0,
+    "maintenanceBurden": "unknown"
   }
 }

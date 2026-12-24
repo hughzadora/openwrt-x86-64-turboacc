@@ -2,7 +2,7 @@
 
 A pinned OpenWrt 25.12 stable firmware build for generic x86-64 systems, integrating OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP. This repository owns the build contract and reviewed integration inputs; upstream source and generated build trees stay outside version control.
 
-[简体中文](README.zh-CN.md) · [GPL-2.0](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
+[简体中文](README.zh-CN.md) · [MIT](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
 
 ## Table of contents
 
@@ -55,7 +55,7 @@ This repository is a thin integration layer over OpenWrt stable rather than a fo
 
 ## License
 
-Repository-owned build scripts, documentation and original integration material are licensed under GPL-2.0-only; see [LICENSE](LICENSE). Vendored TurboACC and MaoFan materials retain their declared upstream licenses. OpenWrt and other third-party components retain their own notices and licenses.
+Repository-owned build scripts, documentation and original integration material are licensed under the MIT License; see [LICENSE](LICENSE). Vendored TurboACC and MaoFan materials retain their declared upstream licenses. OpenWrt and other third-party components retain their own notices and licenses.
 
 ## Acknowledgments
 

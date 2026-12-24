@@ -2,7 +2,7 @@
 
 面向通用 x86-64 设备的 OpenWrt 25.12 stable 固件构建项目，集成 OpenClash、TurboACC、MaoFan、Tailscale Community、ttyd 和 UPnP。本仓库维护构建契约与经过审查的集成输入；上游源码和生成的构建目录不纳入版本控制。
 
-[English](README.md) · [GPL-2.0](LICENSE) · [仓库索引](INDEX.md) · [安全说明](SECURITY.md)
+[English](README.md) · [MIT](LICENSE) · [仓库索引](INDEX.md) · [安全说明](SECURITY.md)
 
 ## 目录
 
@@ -55,7 +55,7 @@ cd openwrt-x86-64-turboacc
 
 ## 许可证
 
-仓库自有构建脚本、文档和原创集成材料采用 GPL-2.0-only，详见 [LICENSE](LICENSE)。Vendored TurboACC 与 MaoFan 材料保留各自声明的上游许可证。OpenWrt 和其他第三方组件继续适用其原有声明与许可证。
+仓库自有构建脚本、文档和原创集成材料采用 MIT License，详见 [LICENSE](LICENSE)。Vendored TurboACC 与 MaoFan 材料保留各自声明的上游许可证。OpenWrt 和其他第三方组件继续适用其原有声明与许可证。
 
 ## 致谢
 

@@ -5,6 +5,16 @@ import path from "node:path";
 import { checkRebuildGate } from "@rill/standard";
 
 const baseline = "13259b0ee9ae2457a3bfb5a3a23c774ba3554024";
+try {
+  execFileSync("git", ["cat-file", "-e", `${baseline}^{commit}`], { stdio: "ignore" });
+} catch {
+  execFileSync("git", ["fetch", "--no-tags", "origin", baseline], { stdio: "inherit" });
+}
+const verifiedBaseline = execFileSync("git", ["rev-parse", `${baseline}^{commit}`], {
+  encoding: "utf8",
+}).trim();
+if (verifiedBaseline !== baseline)
+  throw new Error("fetched rebuild baseline does not match the pinned commit");
 const permittedRetentions = [];
 const tree = (commit) => {
   const output = execFileSync("git", ["ls-tree", "-r", "-z", "--full-tree", commit], {
@@ -19,14 +29,14 @@ const tree = (commit) => {
   return { commit, files };
 };
 const baselineTree = tree(baseline);
-permittedRetentions.push(
+const exactRetentions = [
   ...Object.keys(baselineTree.files).filter(
-    (path) =>
-      path === "LICENSE" ||
-      path.startsWith("patches/maofan/") ||
-      path.startsWith("patches/turboacc/"),
+    (path) => path.startsWith("patches/maofan/") || path.startsWith("patches/turboacc/"),
   ),
-);
+  "patches/VERIFIED_COMMIT",
+  "patches/defaults/99-router-services",
+];
+permittedRetentions.push(...exactRetentions);
 const dirty =
   execFileSync("git", ["status", "--porcelain"], { encoding: "utf8" }).trim().length > 0;
 let candidate = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -55,25 +65,20 @@ if (dirty) {
   }
 }
 const candidateTree = tree(candidate);
+for (const retainedPath of exactRetentions) {
+  if (
+    !candidateTree.files[retainedPath] ||
+    baselineTree.files[retainedPath] !== candidateTree.files[retainedPath]
+  ) {
+    throw new Error(`retained path changed or missing: ${retainedPath}`);
+  }
+}
 const dispositions = {};
 for (const path of Object.keys(baselineTree.files)) {
-  if (path === "LICENSE") {
+  if (exactRetentions.includes(path)) {
     dispositions[path] = {
       action: "retain",
-      rationale:
-        "Preserve the repository's GPL-2.0-only legal notice; this exact retention is explicitly approved in Issue #1.",
-    };
-  } else if (["patches/VERIFIED_COMMIT", "patches/defaults/99-router-services"].includes(path)) {
-    dispositions[path] = {
-      action: "replace",
-      rationale: "Rewrite the locked runtime configuration under the approved target contract.",
-      targets: [path],
-    };
-  } else if (path.startsWith("patches/maofan/") || path.startsWith("patches/turboacc/")) {
-    dispositions[path] = {
-      action: "retain",
-      rationale:
-        "Preserve reviewed vendored upstream firmware input and its required license notices.",
+      rationale: "Preserve the exact baseline license or approved upstream integration input.",
     };
   } else if (
     path.startsWith(".githooks/") ||
@@ -94,12 +99,23 @@ for (const path of Object.keys(baselineTree.files)) {
         "Migrate callers to the new pinned Bun/Standard native checks and remove the retired entry point.",
       targets: path.startsWith(".githooks/")
         ? ["lefthook.yml"]
-        : path === "scripts/check-links"
-          ? ["scripts/check-links.mjs"]
-          : ["scripts/check-standard.mjs", "scripts/check-rebuild.mjs", "scripts/check-links.mjs"],
+        : path === "scripts/check-format"
+          ? [".oxfmtrc.json", "scripts/check-standard.mjs"]
+          : path === "scripts/check-links"
+            ? ["scripts/check-links.mjs"]
+            : path === "scripts/commit-msg-check" || path === "scripts/commit-policy-check"
+              ? ["scripts/check-commit.mjs"]
+              : path === "scripts/commit-policy-ci"
+                ? ["scripts/check-commit-range.mjs"]
+                : path === "scripts/pull-request-check"
+                  ? [".github/workflows/pull-request.yml"]
+                  : path === "scripts/publish-release"
+                    ? ["scripts/publish-release.mjs"]
+                    : ["scripts/check-standard.mjs", "scripts/check-rebuild.mjs"],
     };
   } else if (
     [
+      "LICENSE",
       ".gitattributes",
       ".gitignore",
       "AGENTS.md",
