@@ -1,0 +1,67 @@
+{
+  "coreToolchain": {
+    "profiles": ["javascript", "shell", "github-actions"],
+    "javascript": { "runtime": "bun", "packageManager": "bun", "scriptRunner": "bun" },
+    "pins": {
+      "bun": "1.5.0",
+      "just": "1.60.0",
+      "uv": "0.14.0",
+      "python": "3.15.3",
+      "lefthook": "2.3.3",
+      "@commitlint/cli": "21.3.0",
+      "@commitlint/config-conventional": "21.3.0",
+      "oxfmt": "0.84.0",
+      "editorconfig-checker": "4.1.0",
+      "gitleaks": "8.30.1",
+      "semgrep": "1.190.0",
+      "rumdl": "0.4.3",
+      "typos": "1.53.0",
+      "oxlint": "1.99.0",
+      "dependency-cruiser": "18.9.1",
+      "knip": "6.57.0",
+      "shellcheck": "0.12.0",
+      "actionlint": "1.7.12"
+    }
+  },
+  "commitPolicy": {
+    "style": "conventional-commits",
+    "configPath": "commitlint.config.mjs",
+    "requiredBodySections": ["Why", "How"],
+    "hookEnforcement": "lefthook commit-msg runs the pinned Standard commitlint configuration",
+    "hostedEnforcement": "GitHub Actions validates every non-merge commit in the PR range"
+  },
+  "documentation": {
+    "readme": "README.md",
+    "aboutHeading": "About",
+    "acknowledgmentsHeading": "Acknowledgments",
+    "repositoryIndex": "INDEX.md",
+    "authoritativeDocs": [
+      "docs/README.md",
+      "docs/development/guide.md",
+      "docs/operations/home-router.md",
+      "docs/reference/standard.md",
+      "docs/reference/versioning.md",
+      "docs/reference/delivery-metrics.md",
+      "docs/reference/router-state.md"
+    ],
+    "languageMirrors": ["README.zh-CN.md"],
+    "tableOfContents": "required",
+    "formatChecks": [
+      "bun run format:check",
+      "uv tool run rumdl==0.4.3 check --disable MD013 .",
+      "uv tool run typos==1.53.0 . --exclude 'patches/**'"
+    ],
+    "linkChecks": ["bun run scripts/check-links.mjs"]
+  },
+  "metrics": {
+    "startedAt": "2026-12-24T00:00:00Z",
+    "completedAt": null,
+    "elapsedMinutes": null,
+    "ownerInterventions": 2,
+    "retryCount": 8,
+    "reworkCount": 4,
+    "qualityChecks": { "required": 16, "passed": 0, "failed": 0, "skipped": 16 },
+    "acceptedFeatures": 0,
+    "maintenanceBurden": "unknown"
+  }
+}

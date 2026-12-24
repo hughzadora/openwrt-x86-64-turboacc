@@ -2,53 +2,34 @@
 
 ## Scope
 
-Changes should preserve the supported OpenWrt 25.12 stable x86/64 generic build contract. For build-affecting changes, explain the user-visible result, source revision assumptions, and recovery implications. Update README or focused documentation when supported behavior changes.
+Preserve the supported OpenWrt 25.12 stable x86/64 generic build and package contract. For build-affecting changes, explain the user-visible result, pinned source assumptions and recovery implications. Update both README languages and focused authoritative documentation when public behavior changes.
 
 ## Local workflow
 
 1. Create a task branch from `main` and keep the change focused.
-2. Inspect the relevant build scripts, config seed, and upstream source behavior.
-3. Run the repository gate:
-
-   ```sh
-   ./scripts/repository-check
-   ```
-
-4. For build-contract changes, validate preparation when the required upstream inputs are available:
-
-   ```sh
-   ./scripts/build-firmware --channel stable --prepare-only
-   ```
-
-5. For changes that alter image contents or build behavior, perform a full build and record the exact source and repository revisions from the manifest.
-6. Open a pull request with `## Summary` and `## Validation`, referencing the issue that owns the work.
+2. Read the relevant scripts, configuration authority and pinned upstream behavior.
+3. Install locked tools with `bun install --frozen-lockfile` and `bun run lefthook install`.
+4. Run `just check`. Build-contract changes also run `just prepare`; build-affecting changes require `just build`.
+5. Open a PR with `## Summary`, `## Validation` and a reference to the owning Issue.
+6. Before release, run `gh act` and record its local simulation separately from exact-SHA hosted CI evidence.
 
 ## Commit messages
 
-Use Conventional Commits and include non-empty `Why:` and `How:` sections in the body:
+Use Conventional Commits with nonempty `Why:` and `How:` body sections:
 
 ```text
 feat(build): select TurboACC packages for x86-64
 
-Why:
-The supported image needs the TurboACC application and its kernel dependencies.
-
-How:
-Update the authoritative configuration seed and verify the prepared x86-64 config.
+Why: The supported image needs the TurboACC application and kernel dependencies.
+How: Update the authoritative configuration seed and verify the prepared configuration.
 ```
 
-Enable local enforcement once per clone:
-
-```sh
-git config core.hooksPath .githooks
-```
-
-The same policy is checked by hosted CI. Real merge commits are exempt; authored commits are not.
+Lefthook installs the native hook. Hosted CI checks authored commits in the PR range; merge commits are exempt.
 
 ## Pull requests
 
-- Describe scope and user-visible behavior in `## Summary`.
-- List exact commands and results in `## Validation`; identify any check that could not run.
-- Include build manifest and checksum evidence for build-affecting changes when available.
-- Do not include generated firmware, private keys, credentials, private network data, or unrelated OpenWrt source changes.
-- Do not describe compilation as proof of physical boot, upgrade, or recovery acceptance.
+- Describe user-visible scope under `## Summary`.
+- List exact commands and outcomes under `## Validation`, including unavailable checks.
+- Include build manifest and checksum evidence for build-affecting changes.
+- Keep generated firmware, credentials, private network data and unrelated source out of the PR.
+- Do not describe compilation as proof of hardware boot, upgrade or recovery acceptance.

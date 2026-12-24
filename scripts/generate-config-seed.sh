@@ -1,8 +1,12 @@
 #!/bin/bash
-# Generate the authoritative OpenWrt 25.12 x86-64 configuration seed.
+# Generate the authoritative OpenWrt 25.12 x86-64 configuration seed atomically.
 set -euo pipefail
 
-cat >.config.seed <<'CONFIG_EOF'
+output=.config.seed
+tmp=$(mktemp "${output}.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+
+cat >"$tmp" <<'CONFIG_EOF'
 # Target: OpenWrt 25.12 x86/64 generic profile.
 CONFIG_TARGET_x86=y
 CONFIG_TARGET_x86_64=y
@@ -46,3 +50,17 @@ CONFIG_PACKAGE_kmod-nft-fullcone=y
 CONFIG_PACKAGE_kmod-tcp-bbr=y
 CONFIG_TARGET_ROOTFS_PERSIST_VAR=y
 CONFIG_EOF
+
+for required in \
+  CONFIG_TARGET_x86_64_DEVICE_generic=y \
+  CONFIG_PACKAGE_luci-app-openclash=y \
+  CONFIG_PACKAGE_luci-app-turboacc=y \
+  CONFIG_PACKAGE_luci-theme-maofan=y \
+  CONFIG_PACKAGE_luci-app-tailscale-community=y \
+  CONFIG_PACKAGE_luci-app-ttyd=y \
+  CONFIG_PACKAGE_luci-app-upnp=y; do
+  count=$(grep -Fxc "$required" "$tmp" || true)
+  [ "$count" -eq 1 ] || { printf 'invalid config seed entry: %s\n' "$required" >&2; exit 1; }
+done
+mv "$tmp" "$output"
+trap - EXIT

@@ -1,6 +1,6 @@
 # Install and Recovery Guidance
 
-This project targets generic x86-64 systems. The exact install method depends on the system firmware, boot mode, storage device, and existing operating system.
+This project targets generic x86-64 systems and publishes combined BIOS/EFI images. The exact install path depends on firmware mode, storage layout and the installed operating system; verify each against the device before proceeding.
 
 ## Before writing an image
 

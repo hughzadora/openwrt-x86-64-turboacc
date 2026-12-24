@@ -1,0 +1,5 @@
+min_version: 2.3.3
+commit-msg:
+  commands:
+    commitlint:
+      run: bun run scripts/check-commit.mjs {1}

@@ -84,7 +84,7 @@ do
   unset selected_candidate selected_version
   if [ "$source_rel" = package/libs/libnftnl ] || [ "$source_rel" = package/network/utils/nftables ]; then
     if ! grep -q '^PKG_FIXUP:=.*autoreconf' "$SOURCE_DIR/$source_rel/Makefile"; then
-      sed -i '/^include $(INCLUDE_DIR)\/package.mk/i PKG_FIXUP:=autoreconf' "$SOURCE_DIR/$source_rel/Makefile"
+      sed -i "/^include \$(INCLUDE_DIR)\\/package.mk/i PKG_FIXUP:=autoreconf" "$SOURCE_DIR/$source_rel/Makefile"
     fi
   fi
 done

@@ -1,29 +1,25 @@
-name: Pull Request
+name: Pull request contract
 
 on:
   pull_request:
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
 
-concurrency:
-  group: pull-request-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
-  contract:
-    name: Pull Request contract
+  description:
+    name: Pull request description
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 1
           persist-credentials: false
-      - name: Check Pull Request contract
+      - name: Validate issue reference and evidence sections
         env:
-          PULL_REQUEST_BODY: ${{ github.event.pull_request.body }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
-          body_file="$RUNNER_TEMP/pull-request-body"
-          printf '%s\n' "$PULL_REQUEST_BODY" > "$body_file"
-          ./scripts/pull-request-check "$body_file"
+          case "$PR_BODY" in *"## Summary"*"## Validation"*) ;; *) echo 'PR body must include ## Summary and ## Validation' >&2; exit 1 ;; esac
+          if ! grep -Eiq '(close|closes|fix|fixes|resolve|resolves|refs) #[0-9]+' <<<"$PR_BODY"; then echo 'PR body must reference an Issue' >&2; exit 1; fi

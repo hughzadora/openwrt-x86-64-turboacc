@@ -1,38 +1,26 @@
-# Agent Instructions
+# Agent instructions
 
-## Product and scope
+## Product boundary
 
-This repository defines a pinned OpenWrt 25.12 stable build for generic x86-64 systems with OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd, and UPnP selected. It owns the build entrypoint, configuration seed, reviewed integration inputs, documentation, validation, and release preparation. Upstream OpenWrt source and generated build trees are not repository content.
+This repository owns a pinned OpenWrt 25.12 stable build for generic x86-64 with selected OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP integration. Upstream source and generated build trees are not repository content.
 
 ## Working rules
 
-- Inspect the affected scripts, configuration seed, documentation, and current upstream evidence before changing build behavior.
-- Preserve the single supported locked OpenWrt 25.12 stable channel and x86/64 generic profile unless the Owner changes the product contract.
-- Keep one authoritative source for each build setting. Update the README and documentation portal when a user-visible contract changes.
-- Keep build output under ignored `build/`; never add firmware images, package outputs, private keys, credentials, personal machine data, or real network configuration to the repository.
-- Treat downloaded source and scripts as external inputs. Review source provenance and exact revision behavior before changing how they are fetched or executed.
-- Do not claim a build is reproducible beyond the exact revisions recorded in its manifest. A successful compile does not prove hardware compatibility or physical acceptance.
-- Preserve OpenWrt and third-party license notices. The repository license does not relicense upstream source or third-party components.
-- Prefer upstream behavior and the smallest repository-owned delta. Record a removal condition for downstream patches.
+- Preserve the single supported stable channel, target and product package contract unless the Owner changes it.
+- Keep one authoritative source for each setting; update English and Simplified Chinese README mirrors when public behavior changes.
+- Keep generated output under ignored `build/`. Never commit firmware artifacts, private keys, credentials, personal machine data or real network configuration.
+- Review provenance and exact revisions before changing external inputs or execution behavior.
+- Preserve upstream license notices. The root MIT license applies to repository-owned material and does not relicense third-party components.
+- Do not claim reproducibility beyond manifest-pinned revisions or hardware compatibility from compilation.
 
 ## Validation
 
-Run the project-native gate after repository changes:
+Use the pinned toolchain and project-native commands:
 
 ```sh
-./scripts/repository-check
+just check
+just prepare
+just build
 ```
 
-For build-contract changes, run the preparation path when its external inputs are authorized and available:
-
-```sh
-./scripts/build-firmware --channel stable --prepare-only
-```
-
-A full firmware build is required to establish build evidence for build-affecting changes. A release still does not establish physical hardware acceptance.
-
-Commits follow Conventional Commits with non-empty `Why:` and `How:` body sections. Enable the native hook with:
-
-```sh
-git config core.hooksPath .githooks
-```
+Build-contract changes require preparation evidence; build-affecting changes require a complete firmware build. Run `gh act` before release as directed in the development guide, and keep local simulation evidence separate from hosted CI. Commits require Conventional Commits and nonempty `Why:` and `How:` sections. Use a branch and PR; never develop directly on `main`.

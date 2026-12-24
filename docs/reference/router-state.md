@@ -2,15 +2,15 @@
 
 ## Supported build target
 
-| Item | Contract |
-| --- | --- |
-| OpenWrt channel | `openwrt-25.12`, locked to v25.12.7 |
-| Target | `x86/64` |
-| Profile | `generic` |
-| Package additions | OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd, UPnP, TCP BBR |
-| Boot artifacts | Upstream-generated BIOS/EFI combined images and ISO images, when present |
+| Item              | Contract                                                                 |
+| ----------------- | ------------------------------------------------------------------------ |
+| OpenWrt channel   | `openwrt-25.12`, locked to v25.12.7                                      |
+| Target            | `x86/64`                                                                 |
+| Profile           | `generic`                                                                |
+| Package additions | OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd, UPnP, TCP BBR    |
+| Boot artifacts    | Upstream-generated BIOS/EFI combined images and ISO images, when present |
 
-The target contract does not guarantee support for a particular motherboard, NIC, storage controller, boot firmware, or peripheral. Confirm upstream driver support for the hardware before deployment.
+The image contract is generic and does not certify a motherboard, NIC, storage controller, firmware mode or peripheral. Check upstream driver support and preserve a device-specific recovery method before deployment.
 
 ## Provenance
 

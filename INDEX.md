@@ -1,57 +1,48 @@
-# Repository Index
+# Repository index
 
-This map points to the owner of each responsibility and the right next step.
+This index identifies the authoritative owner for each responsibility and the next useful entry point.
 
 ## Product and documentation
 
-| Path | Responsibility | When to use |
-| --- | --- | --- |
-| [README.md](README.md) | Product overview, supported build, requirements, outputs, and limitations | Evaluate or build firmware |
-| [docs/README.md](docs/README.md) | Documentation navigation and presentation contract | Find authoritative guidance |
-| [docs/development/guide.md](docs/development/guide.md) | Build process, troubleshooting, and maintenance workflow | Develop or diagnose a build |
-| [docs/operations/home-router.md](docs/operations/home-router.md) | Generic install, first boot, and recovery guidance | Install or recover firmware |
-| [docs/reference/router-state.md](docs/reference/router-state.md) | Target, hardware, and evidence boundaries | Check supported target limits |
-| [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery evidence record shape | Record a substantive delivery |
-| [docs/reference/versioning.md](docs/reference/versioning.md) | `v0.1.0` baseline, linear version sequence, and release checks | Version or publish a release |
-| [docs/reference/standard.md](docs/reference/standard.md) | Installed Rill Standard v0.1.42 adoption and contract mapping | Audit Rill-driven engineering contracts |
+| Path                                                                     | Responsibility                                                   | Use it to                          |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------- | ---------------------------------- |
+| [README.md](README.md) / [README.zh-CN.md](README.zh-CN.md)              | English canonical product contract and Simplified Chinese mirror | Evaluate and build firmware        |
+| [docs/README.md](docs/README.md)                                         | Documentation portal                                             | Find focused guidance              |
+| [docs/development/guide.md](docs/development/guide.md)                   | Build and contributor toolchain                                  | Prepare changes or diagnose builds |
+| [docs/operations/home-router.md](docs/operations/home-router.md)         | Installation and recovery guidance                               | Install or recover a device        |
+| [docs/reference/router-state.md](docs/reference/router-state.md)         | Target and hardware evidence boundary                            | Check support limits               |
+| [docs/reference/standard.md](docs/reference/standard.md)                 | Pinned Rill Standard contract and native evidence                | Audit project gates                |
+| [docs/reference/versioning.md](docs/reference/versioning.md)             | Immutable version sequence and release evidence                  | Prepare a release                  |
+| [docs/reference/delivery-metrics.md](docs/reference/delivery-metrics.md) | Delivery metrics record shape                                    | Record integrated work             |
 
-## Build and integration
+## Build inputs and implementation
 
-| Path | Responsibility | When to use |
-| --- | --- | --- |
-| [scripts/build-firmware](scripts/build-firmware) | Resolve source, prepare feeds and integration, seed configuration, build, and collect artifacts | Build firmware |
-| [scripts/install-turboacc.sh](scripts/install-turboacc.sh) | Install the vendored overlay into an OpenWrt source tree under ignored `build/` | Inspect or validate TurboACC integration |
-| [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Authoritative non-default x86-64 generic target and package selections | Change image contents |
-| [scripts/publish-release](scripts/publish-release) | Check artifact provenance and publish an immutable release | Publish reviewed build output |
-| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT) | OpenWrt v25.12.7 source revision lock | Review or advance the pinned stable source |
-| [patches/README.md](patches/README.md) | Integration input ownership and update policy | Maintain build inputs |
+| Path                                                               | Responsibility                                              | Use it to                           |
+| ------------------------------------------------------------------ | ----------------------------------------------------------- | ----------------------------------- |
+| [scripts/build-firmware](scripts/build-firmware)                   | Fetch source, prepare inputs, compile and collect artifacts | Build firmware                      |
+| [scripts/generate-config-seed.sh](scripts/generate-config-seed.sh) | Non-default image selections                                | Change package/config choices       |
+| [scripts/install-turboacc.sh](scripts/install-turboacc.sh)         | Apply vendored integration overlay                          | Inspect TurboACC integration        |
+| [patches/VERIFIED_COMMIT](patches/VERIFIED_COMMIT)                 | Locked OpenWrt revision                                     | Review source pin changes           |
+| [patches/README.md](patches/README.md)                             | Vendored input ownership and update policy                  | Maintain upstream inputs            |
+| [contracts/standard.json](contracts/standard.json)                 | Machine-validated Standard contract                         | Review toolchain/docs/commit policy |
+| [package.json](package.json) / [bun.lock](bun.lock)                | Pinned project tooling and Standard dependency              | Install the developer toolchain     |
+| [toolchain/](toolchain/tool.sh)                                    | Checksum-pinned shell/action validators                     | Run pinned native tools             |
 
-## Agent, contribution, and security
+## Verification and recovery
 
-| Path | Responsibility | When to use |
-| --- | --- | --- |
-| [AGENTS.md](AGENTS.md) | Repository-wide agent constraints and validation contract | Start agent work |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | Branch, commit, validation, and pull request workflow | Prepare a contribution |
-| [SECURITY.md](SECURITY.md) | Vulnerability reporting boundaries | Report a vulnerability |
-
-## Verification and release
-
-| Path | Responsibility | When to use |
-| --- | --- | --- |
-| [scripts/repository-check](scripts/repository-check) | Required files, syntax, executable bits, pinned Actions, formatting, and links | Run local gates |
-| [scripts/check-format](scripts/check-format) | Tracked text format | Diagnose formatting failures |
-| [scripts/check-links](scripts/check-links) | Relative Markdown link and anchor validation | Diagnose navigation failures |
-| [scripts/commit-msg-check](scripts/commit-msg-check) | One Conventional Commit with Why/How | Check a commit message |
-| [scripts/commit-policy-check](scripts/commit-policy-check) | Commit policy over a revision range | Validate candidate history |
-| [.github/workflows/](.github/workflows/ci.yml) | Hosted repository and pull request gates | Inspect CI evidence |
+| Path                                                                                                                  | Responsibility                                         | Use it to                                         |
+| --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------------------- |
+| [justfile](justfile)                                                                                                  | Project-native command entry points                    | Run `just check`, `just prepare`, or `just build` |
+| [scripts/check-toolchain.mjs](scripts/check-toolchain.mjs) / [scripts/check-standard.mjs](scripts/check-standard.mjs) | Runtime Standard and README mirror contract check      | Verify declared contracts                         |
+| [scripts/check-rebuild.mjs](scripts/check-rebuild.mjs)                                                                | Native Git snapshot rebuild gate                       | Verify path dispositions and retired blobs        |
+| [scripts/check-links.mjs](scripts/check-links.mjs)                                                                    | Local Markdown links and anchors                       | Diagnose broken navigation                        |
+| [scripts/publish-release.mjs](scripts/publish-release.mjs)                                                            | Exact-SHA release validation, provenance and checksums | Publish an accepted release                       |
+| [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md)                                | Engineering, contribution and security boundaries      | Start work or report a vulnerability              |
+| [.github/workflows/](.github/workflows/ci.yml)                                                                        | Hosted gates on PR and main push                       | Check exact candidate CI evidence                 |
 
 ## Presentation contract
 
-- Canonical entry point: [README.md](README.md).
-- Repository map: this file, [INDEX.md](INDEX.md).
-- Documentation portal: [docs/README.md](docs/README.md).
-- Authoritative language: English; no translated mirrors are maintained.
-- Formatting check: `./scripts/check-format`.
-- Relative link check: `./scripts/check-links`.
-- Combined local gate: `./scripts/repository-check`.
-- Commit policy: Conventional Commits with non-empty `Why:` and `How:` sections, enforced by the Git hook and hosted CI.
+- Canonical README: `README.md`; language mirror: `README.zh-CN.md`.
+- About and Acknowledgments sections are maintained in both languages.
+- Formatting, link integrity, security and toolchain checks are declared in `contracts/standard.json` and run through `just check`.
+- The whole-product rebuild baseline is `13259b0ee9ae2457a3bfb5a3a23c774ba3554024`, protected by the verified fallback tag recorded in Issue #1.

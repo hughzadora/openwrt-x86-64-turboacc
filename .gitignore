@@ -1,5 +1,6 @@
-# Local build state: upstream source, build trees, collected outputs.
+# Local build state and installed tooling.
 /build/
+/node_modules/
 
 # Downloaded artifacts kept for local verification.
 firmware-*/
