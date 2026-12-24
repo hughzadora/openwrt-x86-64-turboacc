@@ -80,9 +80,9 @@ Write the ISO to a separate USB device using an image-writing utility. Choose th
 
 Use the **BIOS combined** image as a QEMU disk. Keep the PVE management bridge unchanged. Never run the physical disk `dd` command on the host.
 
-![Verify, unpack and import the disk into PVE. Boot virtio0 with eth0 on an isolated LAN and eth1 on a separate WAN bridge.](docs/pve.svg)
+![Import the disk and connect eth0 to the existing LAN for a DHCP lease.](docs/pve.svg)
 
-**1.** In **Create VM**, choose no installation media, SeaBIOS, 2 cores and 1024 MiB RAM. Skip the blank disk and leave the VM stopped. Add two VirtIO NICs on separate isolated bridges without physical ports or DHCP servers. A single VirtIO NIC also works: the guest then joins that bridge network as a DHCP client.
+**1.** Create a SeaBIOS VM with no installation media or blank disk. Start with 1 core, 512 MiB RAM and one disconnected VirtIO NIC on the LAN bridge. Leave the VM stopped.
 
 **2.** Copy the BIOS `.img.gz` and `SHA256SUMS.txt` from the same release to a new directory on the VM's node. Verify the image there as above. Stop on a mismatch. In the node shell, replace `101` with the new VM ID and `local-lvm` with storage that accepts disk images.
 
@@ -93,29 +93,29 @@ gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
 
 **3.** Under **Hardware**, open the newly imported **Unused Disk** and attach it as **VirtIO Block** (`virtio0`). In **Options → Boot Order**, enable it and move it first. If SeaBIOS finds no disk, check these settings and the image variant.
 
-**4.** Start the VM. In **Console**, run `passwd`, then `ip link` and `uci show network`. Match MAC addresses to PVE devices before assigning bridges. Test LuCI from a client VM on the isolated LAN. Check for subnet and DHCP conflicts before connecting the uplink.
+**4.** Expand the disk to 1 GiB. Boot and run `passwd` in the console. Check `uci show dhcp.lan` and `uci show network.lan`. Older images including v0.1.1 may serve DHCP.
 
-Example from a local QEMU boot of v0.1.0 with two VirtIO NICs. LAN used `192.168.1.1/24` and WAN used DHCP. Check your own port order.
+Connect the NIC only after confirming `ignore=1` and `proto=dhcp`. Run `ip -4 addr show br-lan` to find the assigned address.
 
 Back up the working VM before upgrades. If routing fails, disconnect the new VM and restore the backup with the original bridge assignments. See the [PVE disk import reference](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import).
 
 ## First boot
 
-Network mode depends on how many Ethernet ports the machine has. With two or more ports, the first port is the standalone LAN (`192.168.1.1`) and the second is a DHCP WAN; connect one computer directly to a LAN port and browse to `http://192.168.1.1/`. With a single port, the intended side-router (bypass router) use, the device joins the existing network as a DHCP client and its LAN DHCP server stays off; find the assigned address in the upstream router's leases. If that subnet is already used on your network, disconnect the upstream network and check the device console.
+Fresh installs use side-router mode on `eth0` regardless of NIC count. The upstream DHCP server assigns the LAN and LuCI address, gateway and DNS. On `192.168.110.0/24` expect a dynamic `192.168.110.x` lease. There is no fixed fallback. Saved settings may differ.
 
 The default login name is `root`. The image does not include a project-set root password. OpenWrt may initially allow local or LuCI access without a password; set a strong root password immediately from the console with `passwd` or through LuCI before using LAN services. Never leave the device's management services exposed to WAN.
 
-Do not guess which physical port is LAN or WAN. Port assignment depends on the PC's NIC order and this generic target cannot know a vendor's silk-screen labels. Use the local console, connect one port at a time, and observe link/address behavior. For multiple adapters, label ports after confirming their roles.
+There is no WAN interface. Other ports stay separate. DHCPv4 and DHCPv6 servers, IPv6 router advertisements and NDP proxying are disabled. Use `ip link` to identify `eth0` by MAC address.
 
-Official package feeds default to the USTC mirror (`https://mirrors.ustc.edu.cn/openwrt/`) so `apk` works from mainland China. The third-party `small_package` feed keeps its original URL. Change the host in `/etc/apk/repositories.d/distfeeds.list` to use another mirror.
+Official `apk` feeds use [USTC](https://mirrors.ustc.edu.cn/openwrt/). The image retains software built from `small_package` and omits its unavailable OpenWrt index. Run `apk update` to refresh the indexes.
 
 Included services need your review:
 
-- **LuCI:** Chinese language packages and the MaoFan theme are selected. With two or more ports the standalone LAN is `192.168.1.1`; with one port use the address assigned by the upstream network.
+- **LuCI:** Open the leased address in a browser. Chinese language packs and the MaoFan theme are included.
 - **OpenClash:** Installed without a subscription, proxy profile or user configuration. Add and inspect your own configuration before enabling it.
 - **Tailscale:** The daemon is enabled, but the node is not enrolled. Authorize it with your own tailnet after boot.
 - **ttyd:** The first-boot configuration attempts to enable it on LAN and uses `/bin/login`. Set the root password first.
-- **UPnP:** Configured in secure mode for the LAN-facing network. Review whether your network should allow it.
+- **UPnP:** Installed and disabled by default.
 - **TurboACC:** Selected integration includes Full Cone NAT support. Confirm package and kernel-module state on the running device before relying on a feature.
 
 ## Build firmware
@@ -167,7 +167,7 @@ The active build log is `build/out-stable-build.log`; after successful collectio
 
 ## Troubleshooting and recovery
 
-- **No LuCI page:** Connect a single client directly to a LAN port, set the client's address to the same subnet if needed, and try `http://192.168.1.1/`. Check link lights and the local console. If the PC has several NICs, identify ports one at a time.
+- **No LuCI page:** Check upstream DHCP leases and run `ifstatus lan` in the console. Verify the bridge, VLAN and link on `eth0`. Check the gateway with `ip route`.
 - **No root login:** There is no project-provided password. Set one at the local console. If a password is already set and lost, use the matching OpenWrt failsafe or password-reset procedure from the device console.
 - **Build host dependency error:** Install the missing package from the current OpenWrt host guide, then rerun preparation.
 - **Source or feed download error:** Check DNS, proxy and outbound access to `git.openwrt.org` and GitHub. The build uses pinned revisions; it should not be “fixed” by switching to a floating branch.

@@ -1,0 +1,24 @@
+#!/bin/sh
+# Run after 99-router-services. Keep the x86 LAN bridge on eth0 only.
+# Leave restored or manually configured networks alone on upgrades.
+[ "$(uci -q get network.lan.proto)" = static ] || exit 0
+[ "$(uci -q get network.lan.ipaddr)" = 192.168.1.1/24 ] || exit 0
+[ "$(uci -q get network.lan.device)" = br-lan ] || exit 0
+
+uci -q set dhcp.lan.ignore=1 &&
+  uci -q set dhcp.lan.dhcpv4=disabled &&
+  uci -q set dhcp.lan.ra=disabled &&
+  uci -q set dhcp.lan.dhcpv6=disabled &&
+  uci -q set dhcp.lan.ndp=disabled &&
+  uci -q commit dhcp || exit 1
+
+uci -q delete network.wan
+uci -q delete network.wan6
+uci -q delete network.lan.ip6assign
+uci -q delete network.lan.ipaddr &&
+  uci -q set network.lan.proto=dhcp &&
+  uci -q commit network || exit 1
+
+uci -q set upnpd.config.enabled=0 &&
+  uci -q commit upnpd &&
+  /etc/init.d/miniupnpd disable
