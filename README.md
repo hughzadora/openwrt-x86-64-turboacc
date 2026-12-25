@@ -1,108 +1,306 @@
-![OpenWrt logo](include/logo.png)
+# OpenWrt x86-64 TurboACC
 
-OpenWrt Project is a Linux operating system targeting embedded devices. Instead
-of trying to create a single, static firmware, OpenWrt provides a fully
-writable filesystem with package management. This frees you from the
-application selection and configuration provided by the vendor and allows you
-to customize the device through the use of packages to suit any application.
-For developers, OpenWrt is the framework to build an application without having
-to build a complete firmware around it; for users this means the ability for
-full customization, to use the device in ways never envisioned.
+[![Latest release](https://img.shields.io/github/v/release/hughzadora/openwrt-x86-64-turboacc)](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases/latest)
+[![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-0075A8)](https://openwrt.org/)
+[![GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-555)](LICENSE)
 
-Sunshine!
+A custom OpenWrt 25.12 firmware for generic x86-64 PCs and appliances, built
+directly from the OpenWrt source tree at tag `v25.12.7` and enriched with
+OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR), the MaoFan LuCI theme,
+Tailscale Community, ttyd and UPnP.
 
-## Download
+This repository **is** the OpenWrt source tree, forked from
+`openwrt/openwrt` branch `openwrt-25.12` and pinned at tag `v25.12.7`
+(commit `9b2171e9c`). Only a small set of extra packages, patches and first-boot
+defaults are owned by this repository; everything else is upstream OpenWrt.
 
-Built firmware images are available for many architectures and come with a
-package selection to be used as WiFi home router. To quickly find a factory
-image usable to migrate from a vendor stock firmware to OpenWrt, try the
-*Firmware Selector*.
+[AGENTS.md](AGENTS.md) · [License](LICENSE)
 
-* [OpenWrt Firmware Selector](https://firmware-selector.openwrt.org/)
+## Contents
 
-If your device is supported, please follow the **Info** link to see install
-instructions or consult the support resources listed below.
+- [Identity and attribution](#identity-and-attribution)
+- [Supported features and platforms](#supported-features-and-platforms)
+- [Download and install](#download-and-install)
+- [Proxmox VE](#proxmox-ve)
+- [First boot](#first-boot)
+- [Build firmware](#build-firmware)
+- [Outputs](#outputs)
+- [Troubleshooting and recovery](#troubleshooting-and-recovery)
+- [License](#license)
+- [Acknowledgments](#acknowledgments)
 
-## 
+## Identity and attribution
 
-An advanced user may require additional or specific package. (Toolchain, SDK, ...) For everything else than simple firmware download, try the wiki download page:
+This repository's identity is a custom firmware product: a pinned OpenWrt 25.12
+stable build for generic x86-64. It is built on upstream OpenWrt. Upstream
+OpenWrt remains the upstream Linux operating system and build system this tree
+forks; repository-owned material (extra packages, fullcone/kernel patches,
+first-boot defaults, this portal) is licensed separately under GPL-2.0-only and
+does not relicense third-party components.
 
-* [OpenWrt Wiki Download](https://openwrt.org/downloads)
+## Supported features and platforms
 
-## Development
+- **Platform:** generic x86-64 (BIOS and UEFI).
+- **Virtualization:** Proxmox VE (side-router topology, two VirtIO interfaces).
+- **Packages:** OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR),
+  MaoFan LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
 
-To build your own firmware you need a GNU/Linux, BSD or macOS system (case
-sensitive filesystem required). Cygwin is unsupported because of the lack of a
-case sensitive file system.
+## Download and install
 
-### Requirements
+### 1. Choose the right image
 
-You need the following tools to compile OpenWrt, the package names vary between
-distributions. A complete list with distribution specific packages is found in
-the [Build System Setup](https://openwrt.org/docs/guide-developer/build-system/install-buildsystem)
-documentation.
+Download files from one entry on the [Releases
+page](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases); do not
+mix versions. The supported target is generic x86-64. This does not guarantee
+support for every PC's network adapters, storage controller, firmware or other
+hardware.
+
+| Boot mode | Whole disk | Bootable media |
+| --------- | ---------- | -------------- |
+| BIOS or PVE with SeaBIOS | `...-squashfs-combined.img.gz` | `...-generic-image.iso` |
+| UEFI | `...-squashfs-combined-efi.img.gz` | `...-generic-image-efi.iso` |
+
+A `combined` image is written to a whole disk. An ISO is bootable media; this
+repository does not provide a universal installer workflow for every device. Do
+not write a kernel `.bin`, package `.apk` or manifest file as if it were a
+complete disk image.
+
+### 2. Verify the download
+
+Keep the release assets together in one directory, including `SHA256SUMS.txt`.
+Verify all listed files there:
+
+```sh
+sha256sum --check SHA256SUMS.txt
+```
+
+To verify only the image you plan to use, compare its locally calculated digest
+with the matching filename in the release's checksum file:
+
+```sh
+sha256sum openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
+```
+
+A matching digest confirms file integrity. It does not confirm hardware
+compatibility or successful boot.
+
+**Using a VM?** Skip the physical disk steps and follow [Proxmox VE](#proxmox-ve).
+
+### 3. Prepare the target
+
+Before writing anything:
+
+1. Back up files and configuration from the destination disk. Writing a combined
+   image replaces its partition table and contents.
+2. Prepare recovery media or keep the old, known-good system disk available.
+3. Confirm whether the machine boots in BIOS or UEFI mode.
+4. Disconnect other disks if you could confuse them with the destination.
+
+### 4. Write a combined disk image
+
+On Linux, list disks by model and size, then identify the **whole destination
+disk**. Unmount its partitions first. The example below is destructive: replace
+`/dev/sdX` only after checking the output of `lsblk`.
+
+```sh
+lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
+gzip -dc openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz | sudo dd of=/dev/sdX bs=16M status=progress conv=fsync
+```
+
+For UEFI, use the filename ending in `-efi.img.gz`. Use the whole disk such as
+`/dev/sdX` or `/dev/nvme0n1`, not a partition such as `/dev/sdX1` or
+`/dev/nvme0n1p1`. Check the destination again before pressing Enter; `dd` does
+not ask for confirmation.
+
+### 5. Boot an ISO
+
+Write the ISO to a separate USB device using an image-writing utility. Choose
+that USB device from the firmware boot menu and confirm how OpenWrt's ISO mode
+behaves on your hardware before writing to an internal disk. Keep the original
+disk unchanged until the recovery route is known to work. BIOS systems use the
+non-`efi` ISO; UEFI systems use the `-efi.iso` file.
+
+## Proxmox VE
+
+On PVE, create a generic x86-64 VM with two VirtIO network interfaces:
+
+- The first interface is **WAN**: attach it to the PVE uplink bridge, which
+  leads to your physical router's LAN port (this VM is a side router, so its
+  WAN plugs into your LAN).
+- The second interface is **LAN**: attach it to the bridge that your internal
+  devices join.
+
+Then attach the combined image as the VM disk, choose SeaBIOS (or OVMF for
+UEFI), and boot.
+
+```text
+physical router LAN port
+        |
+        +-- PVE uplink bridge (vmbr0)
+        |         |
+        |         +-- VM WAN (interface 1, to vmbr0)
+        |
+        +-- PVE LAN bridge (vmbr1)
+                  |
+                  +-- VM LAN (interface 2, to vmbr1)
+                  |
+                  +-- your internal devices
+```
+
+Text equivalent: the VM's WAN interface connects to the PVE uplink bridge
+(vmbr0), which reaches your physical router's LAN port. The VM's LAN interface
+connects to a separate PVE LAN bridge (vmbr1) where your internal devices join.
+The VM itself runs OpenWrt x86-64. Its WAN address lives inside your existing
+LAN, and its LAN bridge is where you connect the devices you want routed
+through it. If you boot from an ISO instead, pick the non-`efi` ISO on SeaBIOS
+and the `-efi.iso` on OVMF.
+
+## First boot
+
+OpenWrt starts with no network configuration beyond its defaults, so after
+flashing:
+
+1. Connect a laptop to the VM's LAN port (or the device's LAN port on bare
+   metal).
+2. The default address is `192.168.1.1`; the default user is `root` with no
+   password.
+3. Log in over SSH (`ssh root@192.168.1.1`) or open `http://192.168.1.1` for
+   LuCI.
+4. Set a password, then assign WAN/LAN to the right interfaces under
+   **Network → Interfaces**.
+
+The defaults installed by `package/base-files/files/etc/uci-defaults/` run only
+on a brand-new network configuration: they enable UPnP, expose ttyd on LAN, set
+LuCI's media URL base to the MaoFan theme, and point the package feeds at a
+mirror. On an upgrade that keeps the existing network configuration these
+defaults are not reapplied, so nothing overwrites your configuration.
+
+## Build firmware
+
+This repository **is** the OpenWrt source tree, forked from
+`openwrt/openwrt` branch `openwrt-25.12` and pinned at tag `v25.12.7`
+(`9b2171e9c`). There is no wrapper script around the build — you use the
+traditional OpenWrt flow yourself, one step at a time, in `make menuconfig`
+where you choose the packages.
+
+Host requirements are the standard OpenWrt ones (`build-essential`, `clang`,
+`flex`, `bison`, `gawk`, `git`, `libncurses-dev`, `libssl-dev`,
+`python3-setuptools`, `rsync`, `swig`, `unzip`, `zlib1g-dev`) plus `autoconf`,
+`automake` and `libtool`, which the rebased `libnftnl` and `nftables` sources
+need to regenerate their build files.
+
+```sh
+git clone https://github.com/hughzadora/openwrt-x86-64-turboacc.git
+cd openwrt-x86-64-turboacc
+
+# 1. Third-party package feeds, pinned by feeds.conf.default.
+./scripts/feeds update -a
+
+# 2. Install the packages that live in feeds, not in this tree.
+./scripts/feeds install -p luci luci-app-tailscale-community luci-app-ttyd luci-app-upnp
+./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables
+./scripts/feeds install -p small_package luci-app-openclash
+
+# 3. Configure. This is where you choose the packages.
+make menuconfig
+
+# 4. Build.
+make -j"$(nproc)"
+```
+
+`make menuconfig` choices:
+
+- **Target System:** `x86/64`, **Subtarget:** `generic`.
+- **LuCI:** `luci` collection, `luci-theme-maofan`, `luci-i18n-base-zh-cn` and
+  each `luci-i18n-<app>-zh-cn` for the applications you keep. A LuCI without
+  theme and translations is a half-finished LuCI.
+- **Applications:** `luci-app-openclash` (from the pinned `small_package`
+  feed), `luci-app-turboacc`, `kmod-nft-fullcone`, `kmod-tcp-bbr`,
+  `luci-app-tailscale-community`, `tailscale`, `luci-app-ttyd`, `ttyd`,
+  `luci-app-upnp`, `miniupnpd-nftables`.
+
+The images land in `bin/targets/x86/64/`:
 
 ```
-binutils bzip2 diff find flex gawk gcc-6+ getopt grep install libc-dev libz-dev
-make4.1+ perl python3.7+ rsync subversion unzip which
+openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
+openwrt-25.12.7-x86-64-generic-squashfs-combined-efi.img.gz
+openwrt-25.12.7-x86-64-generic-image.iso
+openwrt-25.12.7-x86-64-generic-image-efi.iso
+openwrt-25.12.7-x86-64-generic.manifest
 ```
 
-### Quickstart
+A `.config` file exists at the repository root after you run `make menuconfig`;
+it is generated by the Owner and is **not committed** to this repository (it is
+gitignored). Linking it as a committed file is therefore not accurate; see
+AGENTS.md for the repository-owned allowlist.
 
-1. Run `./scripts/feeds update -a` to obtain all the latest package definitions
-   defined in feeds.conf / feeds.conf.default
+To update upstream, fetch `upstream/openwrt-25.12`, merge it, then re-check
+every patch set in AGENTS.md before rebuilding.
 
-2. Run `./scripts/feeds install -a` to install symlinks for all obtained
-   packages into package/feeds/
+## Outputs
 
-3. Run `make menuconfig` to select your preferred configuration for the
-   toolchain, target system & firmware packages.
+Release assets come from the tag build on GitHub Actions: images plus
+`SHA256SUMS.txt`, uploaded to the GitHub Release for the matching `v*` tag. The
+manifest lists every package baked into the image, so you can verify what was
+actually selected.
 
-4. Run `make` to build your firmware. This will download all sources, build the
-   cross-compile toolchain and then cross-compile the GNU/Linux kernel & all chosen
-   applications for your target system.
+## Troubleshooting and recovery
 
-### Related Repositories
+- **Image does not boot:** confirm BIOS vs UEFI matches the image flavor, and
+  that you wrote to the whole disk (`/dev/sdX`), not a partition (`/dev/sdX1`).
+- **No network after first boot:** OpenWrt defaults to `192.168.1.1` on LAN; if
+  your LAN already uses that subnet, change the PC's address or set the
+  router's LAN first over a direct connection.
+- **Recovery:** keep the old disk or a bootable ISO until you can reach
+  LuCI/SSH on the new image. Rewriting the combined image replaces the whole
+  disk, including the partition table.
+- **Upgrade:** flash a new combined image over the same disk; settings under
+  `/etc/config` survive only if you keep the rootfs overlay. Back up
+  configuration before rewriting.
 
-The main repository uses multiple sub-repositories to manage packages of
-different categories. All packages are installed via the OpenWrt package
-manager called `opkg`. If you're looking to develop the web interface or port
-packages to OpenWrt, please find the fitting repository below.
-
-* [LuCI Web Interface](https://github.com/openwrt/luci): Modern and modular
-  interface to control the device via a web browser.
-
-* [OpenWrt Packages](https://github.com/openwrt/packages): Community repository
-  of ported packages.
-
-* [OpenWrt Routing](https://github.com/openwrt/routing): Packages specifically
-  focused on (mesh) routing.
-
-* [OpenWrt Video](https://github.com/openwrt/video): Packages specifically
-  focused on display servers and clients (Xorg and Wayland).
-
-## Support Information
-
-For a list of supported devices see the [OpenWrt Hardware Database](https://openwrt.org/supported_devices)
-
-### Documentation
-
-* [Quick Start Guide](https://openwrt.org/docs/guide-quick-start/start)
-* [User Guide](https://openwrt.org/docs/guide-user/start)
-* [Developer Documentation](https://openwrt.org/docs/guide-developer/start)
-* [Technical Reference](https://openwrt.org/docs/techref/start)
-
-### Support Community
-
-* [Forum](https://forum.openwrt.org): For usage, projects, discussions and hardware advise.
-* [Support Chat](https://webchat.oftc.net/#openwrt): Channel `#openwrt` on **oftc.net**.
-
-### Developer Community
-
-* [Bug Reports](https://bugs.openwrt.org): Report bugs in OpenWrt
-* [Dev Mailing List](https://lists.openwrt.org/mailman/listinfo/openwrt-devel): Send patches
-* [Dev Chat](https://webchat.oftc.net/#openwrt-devel): Channel `#openwrt-devel` on **oftc.net**.
+File an issue at
+https://github.com/hughzadora/openwrt-x86-64-turboacc/issues for build or
+runtime problems, and see [OpenWrt
+documentation](https://openwrt.org/docs/start) for general OpenWrt help.
 
 ## License
 
-OpenWrt is licensed under GPL-2.0
+Repository-owned material: [GPL-2.0-only](LICENSE). Third-party components:
+see their own license notices upstream; this repository does not relicense
+them.
+
+## Acknowledgments
+
+- [OpenWrt Project](https://openwrt.org/) — the upstream Linux operating system
+  and build system this repository forks; tag `v25.12.7`, branch
+  `openwrt-25.12`.
+- [LuCI](https://luci.openwrt.org/) — the web interface framework used for
+  administration.
+- [OpenClash](https://github.com/vernesong/OpenClash) — `luci-app-openclash`,
+  installed from the pinned third-party `small_package` feed
+  (`feeds.conf.default` pins `kenzok8/small-package.git`; the direct
+  OpenClash upstream URL is not verified from this tree).
+- TurboACC / shortcut-fe / fullcone NAT — the fullcone NAT, shortcut-fe and
+  BBR acceleration integration, including the kernel patches under
+  `target/linux/generic/hack-6.12/` and `pending-6.12/`. The tree records
+  `fullconenat` from `llccd/netfilter-full-cone-nat` (commit
+  `74c5e6f3c7faaf33ece451697537c81781781c20`) and `fullconenat-nft` from
+  `fullcone-nat-nftables/nft-fullcone.git`. `luci-app-turboacc` is Lean /
+  ImmortalWrt lineage (maintainer Tianling Shen, GPL-3.0-only). A direct
+  `chenmozhijin/turboacc` source link is not verified from this repository and
+  is therefore not used here.
+- [MaoFan LuCI theme](https://github.com/sirpdboy/luci-theme-maofan) —
+  `luci-theme-maofan`, vendored under `package/maofan/`. The Makefile records
+  the theme as Apache-2.0 but does not record an upstream source URL, so the
+  GitHub link above is the commonly referenced project and is not independently
+  verified from this tree.
+- [Tailscale Community
+  edition](https://tailscale.com/) — `luci-app-tailscale-community` and
+  `tailscale`, installed from the OpenWrt `luci` and `packages` feeds.
+- [ttyd](https://github.com/tsl0922/ttyd) — the web terminal shared over LuCI.
+- [miniupnpd](https://miniupnp.free.fr/) — UPnP support via
+  `miniupnpd-nftables` and `luci-app-upnp`.
+
+No personal machine data, credentials or real network configuration is stored
+in this repository. Release assets are generated outputs and are not part of the
+source tree.
