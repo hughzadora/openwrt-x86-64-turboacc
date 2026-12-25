@@ -211,7 +211,7 @@ make -j"$(nproc)"
 `make menuconfig` choices:
 
 - **Target System:** `x86/64`, **Subtarget:** `generic`.
-- **LuCI:** `luci` collection, `luci-theme-maofan`, `luci-i18n-base-zh-cn` and
+- **LuCI:** `luci` collection, `luci-i18n-base-zh-cn` and
   each `luci-i18n-<app>-zh-cn` for the applications you keep. A LuCI without
   theme and translations is a half-finished LuCI.
 - **Applications:** `luci-app-openclash` (from the pinned `small_package`
@@ -290,7 +290,8 @@ them.
   `chenmozhijin/turboacc` source link is not verified from this repository and
   is therefore not used here.
 - [MaoFan LuCI theme](https://github.com/sirpdboy/luci-theme-maofan) —
-  `luci-theme-maofan`, vendored under `package/maofan/`. The Makefile records
+  `luci-theme-maofan`. Not shipped in this tree; install it manually after the
+  first boot if you want it.
   the theme as Apache-2.0 but does not record an upstream source URL, so the
   GitHub link above is the commonly referenced project and is not independently
   verified from this tree.

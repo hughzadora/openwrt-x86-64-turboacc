@@ -18,7 +18,6 @@ must not be edited without a stated reason:
 | Area | Path | Purpose |
 | ---- | ---- | ------- |
 | TurboACC packages | `package/turboacc/` | fullcone NAT helpers, `luci-app-turboacc`, shortcut-fe |
-| MaoFan theme | `package/maofan/luci-theme-maofan/` | LuCI theme |
 | Fullcone patches | `package/libs/libnftnl/patches/`, `package/network/utils/nftables/patches/`, `package/network/config/firewall4/patches/`, `package/network/config/firewall/patches/`, `package/network/utils/iptables/patches/` | fullcone NAT support in the upstream packages |
 | Kernel patches | `target/linux/generic/hack-6.12/`, `target/linux/generic/pending-6.12/` | shortcut-fe and fullcone kernel support |
 | Kernel config | `target/linux/generic/config-6.12` | keeps `CONFIG_SHORTCUT_FE` unset in the kernel |
