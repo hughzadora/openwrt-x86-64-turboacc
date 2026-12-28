@@ -7,7 +7,7 @@ pinned at tag `v25.12.7` (commit `9b2171e9c4934faed2e074f9075c26686b55b505`).
 ## Product boundary
 
 The product is a custom x86-64 generic firmware: upstream OpenWrt plus a small,
-explicit set of extra packages (OpenClash, TurboACC, the MaoFan LuCI theme,
+explicit set of extra packages (OpenClash, TurboACC, the Bootstrap LuCI theme,
 Tailscale Community, ttyd, UPnP) and the first-boot defaults that go with them.
 
 ## Repository-owned allowlist
@@ -83,8 +83,10 @@ portal. A change that affects the built image requires a complete `make` run
 before release, and that build is Owner-driven. GitHub Actions runs only the
 repository checks defined in `.github/workflows/checks.yml`; it must not invoke
 the inherited OpenWrt all-target matrices or publish firmware from an unrelated
-runner configuration. Release artifacts are built and verified from the exact
-merged source commit by the Owner, then attached to the matching GitHub release.
+runner configuration. Release artifacts are built and verified by the Owner.
+Record the exact build source commit and verify that firmware inputs are
+unchanged between it and the release commit before attaching those artifacts to
+the matching GitHub release.
 
 Commits use Conventional Commits with nonempty `Why:` and `How:` sections. Use
 a branch and a pull request; never develop directly on `main`.

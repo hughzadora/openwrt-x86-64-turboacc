@@ -41,7 +41,7 @@ does not relicense third-party components.
 ## Supported features and platforms
 
 - **Platform:** generic x86-64 (BIOS and UEFI).
-- **Virtualization:** Proxmox VE (side-router topology, two VirtIO interfaces).
+- **Virtualization:** Proxmox VE side-router topology; one VirtIO LAN uplink that receives its address from upstream DHCP.
 - **Packages:** OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR),
   Bootstrap LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
 
@@ -135,58 +135,39 @@ non-`efi` ISO; UEFI systems use the `-efi.iso` file.
 
 ## Proxmox VE
 
-On PVE, create a generic x86-64 VM with two VirtIO network interfaces:
+On PVE, create a generic x86-64 VM with one VirtIO network interface attached
+to the bridge that reaches your existing router LAN. The first-boot side-router
+default keeps only `eth0` in `br-lan`, disables DHCP/RA/DHCPv6/NDP services, and
+changes `lan` to a DHCP client. Connect downstream networks through your own
+routing or VLAN setup after first boot; the image does not create a second
+virtual LAN bridge.
 
-- The first interface is **WAN**: attach it to the PVE uplink bridge, which
-  leads to your physical router's LAN port (this VM is a side router, so its
-  WAN plugs into your LAN).
-- The second interface is **LAN**: attach it to the bridge that your internal
-  devices join.
-
-Then attach the combined image as the VM disk, choose SeaBIOS (or OVMF for
-UEFI), and boot.
+Attach the combined image as the VM disk, choose SeaBIOS (or OVMF for UEFI), and
+boot. If you use an ISO instead, pick the non-`efi` ISO on SeaBIOS and the
+`-efi.iso` on OVMF.
 
 ```text
-physical router LAN port
+physical router LAN
         |
-        +-- PVE uplink bridge (vmbr0)
-        |         |
-        |         +-- VM WAN (interface 1, to vmbr0)
-        |
-        +-- PVE LAN bridge (vmbr1)
+        +-- PVE bridge (vmbr0)
                   |
-                  +-- VM LAN (interface 2, to vmbr1)
-                  |
-                  +-- your internal devices
+                  +-- VM eth0 / br-lan (DHCP client)
 ```
-
-Text equivalent: the VM's WAN interface connects to the PVE uplink bridge
-(vmbr0), which reaches your physical router's LAN port. The VM's LAN interface
-connects to a separate PVE LAN bridge (vmbr1) where your internal devices join.
-The VM itself runs OpenWrt x86-64. Its WAN address lives inside your existing
-LAN, and its LAN bridge is where you connect the devices you want routed
-through it. If you boot from an ISO instead, pick the non-`efi` ISO on SeaBIOS
-and the `-efi.iso` on OVMF.
 
 ## First boot
 
-OpenWrt starts with no network configuration beyond its defaults, so after
-flashing:
-
-1. Connect a laptop to the VM's LAN port (or the device's LAN port on bare
-   metal).
-2. The default address is `192.168.1.1`; the default user is `root` with no
-   password.
-3. Log in over SSH (`ssh root@192.168.1.1`) or open `http://192.168.1.1` for
-   LuCI.
-4. Set a password, then assign WAN/LAN to the right interfaces under
-   **Network → Interfaces**.
+On a fresh install, the side-router defaults make `br-lan` a DHCP client on
+`eth0`; the address is assigned by your upstream DHCP server. Find the lease in
+your router or DHCP server, then log in as `root` over SSH or open LuCI at that
+address. Set a root password before exposing management services beyond a
+trusted LAN.
 
 The defaults installed by `package/base-files/files/etc/uci-defaults/` run only
-on a brand-new network configuration: they enable UPnP, expose ttyd on LAN, and
-point the package feeds at a mirror. On an upgrade that keeps the existing
-network configuration these defaults are not reapplied, so nothing overwrites
-your configuration.
+when the new-network marker is present. They enable ttyd on LAN,
+point the package feeds at a mirror, and configure the LAN DHCP client. The
+side-router defaults disable UPnP. On an
+upgrade that keeps the existing network configuration these defaults are not
+reapplied, so nothing overwrites your configuration.
 
 ## Build firmware
 
@@ -261,9 +242,9 @@ actually selected.
 
 - **Image does not boot:** confirm BIOS vs UEFI matches the image flavor, and
   that you wrote to the whole disk (`/dev/sdX`), not a partition (`/dev/sdX1`).
-- **No network after first boot:** OpenWrt defaults to `192.168.1.1` on LAN; if
-  your LAN already uses that subnet, change the PC's address or set the
-  router's LAN first over a direct connection.
+- **No network after first boot:** the fresh-install LAN is a DHCP client on
+  `eth0`. Check the upstream router's lease table and confirm that the PVE
+  bridge reaches that LAN.
 - **Recovery:** keep the old disk or a bootable ISO until you can reach
   LuCI/SSH on the new image. Rewriting the combined image replaces the whole
   disk, including the partition table.

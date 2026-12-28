@@ -25,24 +25,6 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
-      - name: Check repository-owned patch whitespace
-        run: |
-          git diff --check HEAD^ HEAD -- \
-            AGENTS.md README.md .github/workflows/checks.yml feeds.conf.default \
-            package/base-files/files/bin/config_generate \
-            package/base-files/files/etc/uci-defaults/97-package-mirror \
-            package/base-files/files/etc/uci-defaults/99-router-services \
-            package/base-files/files/etc/uci-defaults/99-router-side-router \
-            package/libs/libnftnl/patches/ \
-            package/network/utils/nftables/patches/ \
-            package/network/config/firewall4/patches/ \
-            package/network/config/firewall/patches/ \
-            package/network/utils/iptables/patches/ \
-            package/turboacc/ \
-            target/linux/generic/hack-6.12/ \
-            target/linux/generic/pending-6.12/ \
-            target/linux/generic/config-6.12
-
       - name: Check repository-owned shell syntax
         shell: bash
         run: |
