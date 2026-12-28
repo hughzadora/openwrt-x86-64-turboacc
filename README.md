@@ -6,7 +6,7 @@
 
 A custom OpenWrt 25.12 firmware for generic x86-64 PCs and appliances, built
 directly from the OpenWrt source tree at tag `v25.12.7` and enriched with
-OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR), the MaoFan LuCI theme,
+OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR), the Bootstrap LuCI theme,
 Tailscale Community, ttyd and UPnP.
 
 This repository **is** the OpenWrt source tree, forked from
@@ -43,7 +43,7 @@ does not relicense third-party components.
 - **Platform:** generic x86-64 (BIOS and UEFI).
 - **Virtualization:** Proxmox VE (side-router topology, two VirtIO interfaces).
 - **Packages:** OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR),
-  MaoFan LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
+  Bootstrap LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
 
 ## Download and install
 
@@ -83,6 +83,19 @@ sha256sum openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
 
 A matching digest confirms file integrity. It does not confirm hardware
 compatibility or successful boot.
+
+## Continuous integration and releases
+
+GitHub Actions runs patch-whitespace and repository-owned shell syntax checks
+for pull requests and pushes to `main`. Firmware builds remain owner-driven with
+the OpenWrt build system and the owner's local `.config`; GitHub-hosted jobs do
+not select a different configuration or build unrelated OpenWrt targets.
+
+After a tested source commit is merged, the owner publishes the matching `v*`
+tag and uploads the firmware images, manifest, and `SHA256SUMS.txt` generated
+from that exact source commit. Release uploads are manual so the published
+binary is the artifact that was built and verified, not a separate hosted
+rebuild.
 
 **Using a VM?** Skip the physical disk steps and follow [Proxmox VE](#proxmox-ve).
 
@@ -170,10 +183,10 @@ flashing:
    **Network → Interfaces**.
 
 The defaults installed by `package/base-files/files/etc/uci-defaults/` run only
-on a brand-new network configuration: they enable UPnP, expose ttyd on LAN, set
-LuCI's media URL base to the MaoFan theme, and point the package feeds at a
-mirror. On an upgrade that keeps the existing network configuration these
-defaults are not reapplied, so nothing overwrites your configuration.
+on a brand-new network configuration: they enable UPnP, expose ttyd on LAN, and
+point the package feeds at a mirror. On an upgrade that keeps the existing
+network configuration these defaults are not reapplied, so nothing overwrites
+your configuration.
 
 ## Build firmware
 
@@ -289,12 +302,7 @@ them.
   ImmortalWrt lineage (maintainer Tianling Shen, GPL-3.0-only). A direct
   `chenmozhijin/turboacc` source link is not verified from this repository and
   is therefore not used here.
-- [MaoFan LuCI theme](https://github.com/sirpdboy/luci-theme-maofan) —
-  `luci-theme-maofan`. Not shipped in this tree; install it manually after the
-  first boot if you want it.
-  the theme as Apache-2.0 but does not record an upstream source URL, so the
-  GitHub link above is the commonly referenced project and is not independently
-  verified from this tree.
+- Bootstrap — the LuCI theme supplied by the pinned OpenWrt LuCI feed.
 - [Tailscale Community
   edition](https://tailscale.com/) — `luci-app-tailscale-community` and
   `tailscale`, installed from the OpenWrt `luci` and `packages` feeds.

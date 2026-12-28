@@ -24,7 +24,8 @@ must not be edited without a stated reason:
 | First boot | `package/base-files/files/bin/config_generate`, `package/base-files/files/etc/uci-defaults/97-package-mirror`, `.../99-router-services`, `.../99-router-side-router` | first-boot defaults and the new-network marker |
 | Third-party feed | `feeds.conf.default` | pinned `small_package` feed that provides `luci-app-openclash` |
 | Portal | `README.md`, `README.zh-CN.md` | the project portal |
-| Release | `.github/workflows/release.yml` | build, checksum and upload on tag |
+| CI | `.github/workflows/checks.yml` | patch whitespace and repository-owned shell syntax checks |
+| Release | GitHub Releases | manually publish artifacts from the Owner-driven build of the exact merged source commit |
 | Governance | `AGENTS.md`, `LICENSE` | repository contract and license |
 
 Do not add build wrappers, vendoring scripts, config generators or audit
@@ -79,7 +80,11 @@ make -j"$(nproc)"
 The configuration is the Owner's decision: run `make menuconfig`, select the
 target `x86/64` with device `generic`, and select the packages listed in the
 portal. A change that affects the built image requires a complete `make` run
-before release, and that build is Owner-driven.
+before release, and that build is Owner-driven. GitHub Actions runs only the
+repository checks defined in `.github/workflows/checks.yml`; it must not invoke
+the inherited OpenWrt all-target matrices or publish firmware from an unrelated
+runner configuration. Release artifacts are built and verified from the exact
+merged source commit by the Owner, then attached to the matching GitHub release.
 
 Commits use Conventional Commits with nonempty `Why:` and `How:` sections. Use
 a branch and a pull request; never develop directly on `main`.
