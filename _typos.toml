@@ -1,3 +1,0 @@
-[default]
-extend-ignore-identifiers-re = ["(?i)\bmaofan\b", "(?i)\bturboacc\b", "(?i)\bopenclash\b"]
-extend-ignore-re = ["UPnP"]

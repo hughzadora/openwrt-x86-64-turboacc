@@ -1,54 +1,101 @@
 # OpenWrt x86-64 TurboACC
 
-[![CI](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/hughzadora/openwrt-x86-64-turboacc/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/hughzadora/openwrt-x86-64-turboacc)](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases/latest)
 [![OpenWrt 25.12](https://img.shields.io/badge/OpenWrt-25.12-0075A8)](https://openwrt.org/)
 [![GPL-2.0-only](https://img.shields.io/badge/license-GPL--2.0--only-555)](LICENSE)
 
-A pinned OpenWrt 25.12 stable firmware for generic x86-64 PCs and appliances, with OpenClash, TurboACC, MaoFan, Tailscale Community, ttyd and UPnP.
+A custom OpenWrt 25.12 firmware for generic x86-64 PCs and appliances, built
+directly from the OpenWrt source tree at tag `v25.12.7` and enriched with
+OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR), the Bootstrap LuCI theme,
+Tailscale Community, ttyd and UPnP.
 
-[简体中文](README.zh-CN.md) · [License](LICENSE) · [Repository index](INDEX.md) · [Security](SECURITY.md)
+This repository **is** the OpenWrt source tree, forked from
+`openwrt/openwrt` branch `openwrt-25.12` and pinned at tag `v25.12.7`
+(commit `9b2171e9c`). Only a small set of extra packages, patches and first-boot
+defaults are owned by this repository; everything else is upstream OpenWrt.
+
+[AGENTS.md](AGENTS.md) · [License](LICENSE)
 
 ## Contents
 
+- [Identity and attribution](#identity-and-attribution)
+- [Supported features and platforms](#supported-features-and-platforms)
 - [Download and install](#download-and-install)
 - [Proxmox VE](#proxmox-ve)
 - [First boot](#first-boot)
 - [Build firmware](#build-firmware)
 - [Outputs](#outputs)
 - [Troubleshooting and recovery](#troubleshooting-and-recovery)
-- [About](#about)
 - [License](#license)
 - [Acknowledgments](#acknowledgments)
+
+## Identity and attribution
+
+This repository's identity is a custom firmware product: a pinned OpenWrt 25.12
+stable build for generic x86-64. It is built on upstream OpenWrt. Upstream
+OpenWrt remains the upstream Linux operating system and build system this tree
+forks; repository-owned material (extra packages, fullcone/kernel patches,
+first-boot defaults, this portal) is licensed separately under GPL-2.0-only and
+does not relicense third-party components.
+
+## Supported features and platforms
+
+- **Platform:** generic x86-64 (BIOS and UEFI).
+- **Virtualization:** Proxmox VE side-router topology; one VirtIO LAN uplink that receives its address from upstream DHCP.
+- **Packages:** OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR),
+  Bootstrap LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
 
 ## Download and install
 
 ### 1. Choose the right image
 
-Download files from one entry on the [Releases page](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases); do not mix versions. The supported target is generic x86-64. This does not guarantee support for every PC's network adapters, storage controller, firmware or other hardware.
+Download files from one entry on the [Releases
+page](https://github.com/hughzadora/openwrt-x86-64-turboacc/releases); do not
+mix versions. The supported target is generic x86-64. This does not guarantee
+support for every PC's network adapters, storage controller, firmware or other
+hardware.
 
-| Boot mode                               | Whole disk                                                   | Bootable media                                |
-| --------------------------------------- | ------------------------------------------------------------ | --------------------------------------------- |
-| BIOS or [PVE with SeaBIOS](#proxmox-ve) | `stable-openwrt-x86-64-generic-squashfs-combined.img.gz`     | `stable-openwrt-x86-64-generic-image.iso`     |
-| UEFI                                    | `stable-openwrt-x86-64-generic-squashfs-combined-efi.img.gz` | `stable-openwrt-x86-64-generic-image-efi.iso` |
+| Boot mode | Whole disk | Bootable media |
+| --------- | ---------- | -------------- |
+| BIOS or PVE with SeaBIOS | `...-squashfs-combined.img.gz` | `...-generic-image.iso` |
+| UEFI | `...-squashfs-combined-efi.img.gz` | `...-generic-image-efi.iso` |
 
-A `combined` image is written to a whole disk. An ISO is bootable media; this repository does not provide a universal installer workflow for every device. Do not write a kernel `.bin`, package `.apk` or manifest file as if it were a complete disk image.
+A `combined` image is written to a whole disk. An ISO is bootable media; this
+repository does not provide a universal installer workflow for every device. Do
+not write a kernel `.bin`, package `.apk` or manifest file as if it were a
+complete disk image.
 
 ### 2. Verify the download
 
-Keep the release assets together in one directory, including `SHA256SUMS.txt`. Verify all listed files there:
+Keep the release assets together in one directory, including `SHA256SUMS.txt`.
+Verify all listed files there:
 
 ```sh
 sha256sum --check SHA256SUMS.txt
 ```
 
-To verify only the image you plan to use, compare its locally calculated digest with the matching filename in the release's checksum file:
+To verify only the image you plan to use, compare its locally calculated digest
+with the matching filename in the release's checksum file:
 
 ```sh
-sha256sum stable-openwrt-x86-64-generic-squashfs-combined.img.gz
+sha256sum openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
 ```
 
-A matching digest confirms file integrity. It does not confirm hardware compatibility or successful boot.
+A matching digest confirms file integrity. It does not confirm hardware
+compatibility or successful boot.
+
+## Continuous integration and releases
+
+GitHub Actions runs patch-whitespace and repository-owned shell syntax checks
+for pull requests and pushes to `main`. Firmware builds remain owner-driven with
+the OpenWrt build system and the owner's local `.config`; GitHub-hosted jobs do
+not select a different configuration or build unrelated OpenWrt targets.
+
+After a tested source commit is merged, the owner publishes the matching `v*`
+tag and uploads the firmware images, manifest, and `SHA256SUMS.txt` generated
+from that exact source commit. Release uploads are manual so the published
+binary is the artifact that was built and verified, not a separate hosted
+rebuild.
 
 **Using a VM?** Skip the physical disk steps and follow [Proxmox VE](#proxmox-ve).
 
@@ -56,143 +103,194 @@ A matching digest confirms file integrity. It does not confirm hardware compatib
 
 Before writing anything:
 
-1. Back up files and configuration from the destination disk. Writing a combined image replaces its partition table and contents.
+1. Back up files and configuration from the destination disk. Writing a combined
+   image replaces its partition table and contents.
 2. Prepare recovery media or keep the old, known-good system disk available.
 3. Confirm whether the machine boots in BIOS or UEFI mode.
 4. Disconnect other disks if you could confuse them with the destination.
 
 ### 4. Write a combined disk image
 
-On Linux, list disks by model and size, then identify the **whole destination disk**. Unmount its partitions first. The example below is destructive: replace `/dev/sdX` only after checking the output of `lsblk`.
+On Linux, list disks by model and size, then identify the **whole destination
+disk**. Unmount its partitions first. The example below is destructive: replace
+`/dev/sdX` only after checking the output of `lsblk`.
 
 ```sh
 lsblk -o NAME,SIZE,MODEL,TRAN,MOUNTPOINTS
-gzip -dc stable-openwrt-x86-64-generic-squashfs-combined.img.gz | sudo dd of=/dev/sdX bs=16M status=progress conv=fsync
+gzip -dc openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz | sudo dd of=/dev/sdX bs=16M status=progress conv=fsync
 ```
 
-For UEFI, use the filename ending in `-efi.img.gz`. Use the whole disk such as `/dev/sdX` or `/dev/nvme0n1`, not a partition such as `/dev/sdX1` or `/dev/nvme0n1p1`. Check the destination again before pressing Enter; `dd` does not ask for confirmation.
+For UEFI, use the filename ending in `-efi.img.gz`. Use the whole disk such as
+`/dev/sdX` or `/dev/nvme0n1`, not a partition such as `/dev/sdX1` or
+`/dev/nvme0n1p1`. Check the destination again before pressing Enter; `dd` does
+not ask for confirmation.
 
 ### 5. Boot an ISO
 
-Write the ISO to a separate USB device using an image-writing utility. Choose that USB device from the firmware boot menu and confirm how OpenWrt's ISO mode behaves on your hardware before writing to an internal disk. Keep the original disk unchanged until the recovery route is known to work. BIOS systems use the non-`efi` ISO; UEFI systems use the `-efi.iso` file.
+Write the ISO to a separate USB device using an image-writing utility. Choose
+that USB device from the firmware boot menu and confirm how OpenWrt's ISO mode
+behaves on your hardware before writing to an internal disk. Keep the original
+disk unchanged until the recovery route is known to work. BIOS systems use the
+non-`efi` ISO; UEFI systems use the `-efi.iso` file.
 
 ## Proxmox VE
 
-Use the **BIOS combined** image as a QEMU disk. Keep the PVE management bridge unchanged. Never run the physical disk `dd` command on the host.
+On PVE, create a generic x86-64 VM with one VirtIO network interface attached
+to the bridge that reaches your existing router LAN. The first-boot side-router
+default keeps only `eth0` in `br-lan`, disables DHCP/RA/DHCPv6/NDP services, and
+changes `lan` to a DHCP client. Connect downstream networks through your own
+routing or VLAN setup after first boot; the image does not create a second
+virtual LAN bridge.
 
-![Import the disk and connect eth0 to the existing LAN for a DHCP lease.](docs/pve.svg)
+Attach the combined image as the VM disk, choose SeaBIOS (or OVMF for UEFI), and
+boot. If you use an ISO instead, pick the non-`efi` ISO on SeaBIOS and the
+`-efi.iso` on OVMF.
 
-**1.** Create a SeaBIOS VM with no installation media or blank disk. Start with 1 core, 512 MiB RAM and one disconnected VirtIO NIC on the LAN bridge. Leave the VM stopped.
-
-**2.** Copy the BIOS `.img.gz` and `SHA256SUMS.txt` from the same release to a new directory on the VM's node. Verify the image there as above. Stop on a mismatch. In the node shell, replace `101` with the new VM ID and `local-lvm` with storage that accepts disk images.
-
-```sh
-disk=stable-openwrt-x86-64-generic-squashfs-combined.img
-gzip -dk "$disk.gz" && qm disk import 101 "$PWD/$disk" local-lvm
+```text
+physical router LAN
+        |
+        +-- PVE bridge (vmbr0)
+                  |
+                  +-- VM eth0 / br-lan (DHCP client)
 ```
-
-**3.** Under **Hardware**, open the newly imported **Unused Disk** and attach it as **VirtIO Block** (`virtio0`). In **Options → Boot Order**, enable it and move it first. If SeaBIOS finds no disk, check these settings and the image variant.
-
-**4.** Expand the disk to 1 GiB. Boot and run `passwd` in the console. Check `uci show dhcp.lan` and `uci show network.lan`. Older images including v0.1.1 may serve DHCP.
-
-Connect the NIC only after confirming `ignore=1` and `proto=dhcp`. Run `ip -4 addr show br-lan` to find the assigned address.
-
-Back up the working VM before upgrades. If routing fails, disconnect the new VM and restore the backup with the original bridge assignments. See the [PVE disk import reference](https://pve.proxmox.com/pve-docs/qm.1.html#cli_qm_disk_import).
 
 ## First boot
 
-Fresh installs use side-router mode on `eth0` regardless of NIC count. The upstream DHCP server assigns the LAN and LuCI address, gateway and DNS. On `192.168.110.0/24` expect a dynamic `192.168.110.x` lease. There is no fixed fallback. Saved settings may differ.
+On a fresh install, the side-router defaults make `br-lan` a DHCP client on
+`eth0`; the address is assigned by your upstream DHCP server. Find the lease in
+your router or DHCP server, then log in as `root` over SSH or open LuCI at that
+address. Set a root password before exposing management services beyond a
+trusted LAN.
 
-The default login name is `root`. The image does not include a project-set root password. OpenWrt may initially allow local or LuCI access without a password; set a strong root password immediately from the console with `passwd` or through LuCI before using LAN services. Never leave the device's management services exposed to WAN.
-
-There is no WAN interface. Other ports stay separate. DHCPv4 and DHCPv6 servers, IPv6 router advertisements and NDP proxying are disabled. Use `ip link` to identify `eth0` by MAC address. Clients on the same subnet still use their existing gateway. Configure forwarding and return routes separately. This preset adds no LAN masquerading.
-
-Official `apk` feeds use [USTC](https://mirrors.ustc.edu.cn/openwrt/). The image retains software built from `small_package` and omits its unavailable OpenWrt index. Run `apk update` to refresh the indexes. To change mirrors, edit the base URL in `/etc/apk/repositories.d/distfeeds.list` and run `apk update`.
-
-Included services need your review:
-
-- **LuCI:** Open the leased address in a browser. Chinese language packs and the MaoFan theme are included.
-- **OpenClash:** Installed without a subscription, proxy profile or user configuration. Add and inspect your own configuration before enabling it.
-- **Tailscale:** The daemon is enabled, but the node is not enrolled. Authorize it with your own tailnet after boot.
-- **ttyd:** The first-boot configuration attempts to enable it on LAN and uses `/bin/login`. Set the root password first.
-- **UPnP:** Installed and disabled by default.
-- **TurboACC:** Selected integration includes Full Cone NAT support. Confirm package and kernel-module state on the running device before relying on a feature.
+The defaults installed by `package/base-files/files/etc/uci-defaults/` run only
+when the new-network marker is present. They enable ttyd on LAN,
+point the package feeds at a mirror, and configure the LAN DHCP client. The
+side-router defaults disable UPnP. On an
+upgrade that keeps the existing network configuration these defaults are not
+reapplied, so nothing overwrites your configuration.
 
 ## Build firmware
 
-This section is for people compiling firmware. Ordinary users can install a release without Bun, uv or Just.
+This repository **is** the OpenWrt source tree, forked from
+`openwrt/openwrt` branch `openwrt-25.12` and pinned at tag `v25.12.7`
+(`9b2171e9c`). There is no wrapper script around the build — you use the
+traditional OpenWrt flow yourself, one step at a time, in `make menuconfig`
+where you choose the packages.
 
-### Host requirements
-
-Use Linux x86-64 with a case-sensitive filesystem, working symlinks, Git, network access to `git.openwrt.org` and GitHub, and about 80 GB of free space as a practical starting point. A full build can take hours. Install the current host dependencies from the [OpenWrt build system guide](https://openwrt.org/docs/guide-developer/toolchain/install-buildsystem).
-
-For Debian or Ubuntu, the common package names are:
-
-```sh
-sudo apt update
-sudo apt install build-essential clang flex bison g++ gawk gcc-multilib g++-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl
-```
-
-Use the tool versions in [`contracts/standard.json`](contracts/standard.json). Install Bun and uv using their official instructions. uv runs the pinned Just version below.
-
-### Compile
+Host requirements are the standard OpenWrt ones (`build-essential`, `clang`,
+`flex`, `bison`, `gawk`, `git`, `libncurses-dev`, `libssl-dev`,
+`python3-setuptools`, `rsync`, `swig`, `unzip`, `zlib1g-dev`) plus `autoconf`,
+`automake` and `libtool`, which the rebased `libnftnl` and `nftables` sources
+need to regenerate their build files.
 
 ```sh
 git clone https://github.com/hughzadora/openwrt-x86-64-turboacc.git
 cd openwrt-x86-64-turboacc
-bun install --frozen-lockfile
-uv tool run --from rust-just==1.60.0 just check
-./scripts/build-firmware --channel stable --prepare-only
-./scripts/build-firmware --channel stable
+
+# 1. Third-party package feeds, pinned by feeds.conf.default.
+./scripts/feeds update -a
+
+# 2. Install the packages that live in feeds, not in this tree.
+./scripts/feeds install -p luci luci-app-tailscale-community luci-app-ttyd luci-app-upnp
+./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables
+./scripts/feeds install -p small_package luci-app-openclash
+
+# 3. Configure. This is where you choose the packages.
+make menuconfig
+
+# 4. Build.
+make -j"$(nproc)"
 ```
 
-The preparation command downloads the locked OpenWrt 25.12.7 source, prepares feeds and integration packages, writes the configuration seed and runs `make defconfig`; it does not compile firmware. The full command builds the selected packages and images. The default job count follows the host CPU count. If memory is tight, reduce parallelism with `./scripts/build-firmware --channel stable --jobs 4` (use an integer appropriate for your host).
+`make menuconfig` choices:
 
-The maintained package and target configuration is in [`scripts/generate-config-seed.sh`](scripts/generate-config-seed.sh). Do not treat generated `build/upstream-stable/.config` as the source of truth. Source locks and package provenance are described in [`patches/README.md`](patches/README.md).
+- **Target System:** `x86/64`, **Subtarget:** `generic`.
+- **LuCI:** `luci` collection, `luci-i18n-base-zh-cn` and
+  each `luci-i18n-<app>-zh-cn` for the applications you keep. A LuCI without
+  theme and translations is a half-finished LuCI.
+- **Applications:** `luci-app-openclash` (from the pinned `small_package`
+  feed), `luci-app-turboacc`, `kmod-nft-fullcone`, `kmod-tcp-bbr`,
+  `luci-app-tailscale-community`, `tailscale`, `luci-app-ttyd`, `ttyd`,
+  `luci-app-upnp`, `miniupnpd-nftables`.
+
+The images land in `bin/targets/x86/64/`:
+
+```
+openwrt-25.12.7-x86-64-generic-squashfs-combined.img.gz
+openwrt-25.12.7-x86-64-generic-squashfs-combined-efi.img.gz
+openwrt-25.12.7-x86-64-generic-image.iso
+openwrt-25.12.7-x86-64-generic-image-efi.iso
+openwrt-25.12.7-x86-64-generic.manifest
+```
+
+A `.config` file exists at the repository root after you run `make menuconfig`;
+it is generated by the Owner and is **not committed** to this repository (it is
+gitignored). Linking it as a committed file is therefore not accurate; see
+AGENTS.md for the repository-owned allowlist.
+
+To update upstream, fetch `upstream/openwrt-25.12`, merge it, then re-check
+every patch set in AGENTS.md before rebuilding.
 
 ## Outputs
 
-The build collects artifacts in the ignored directory `build/out-stable/`:
-
-- `stable-*-combined*.img.gz` — complete compressed disk images.
-- `stable-*-image*.iso` — BIOS or UEFI ISO images.
-- `stable-*-generic.manifest` — packages selected in the image.
-- `stable-*-kernel.bin` — kernel only, not a complete disk image.
-- `stable-luci-app-turboacc-*.apk` — separately collected TurboACC package.
-- `build-manifest.json` — repository, OpenWrt, feed and integration revisions plus artifact names.
-- `SHA256SUMS.txt` — checksums for collected artifacts and the build manifest.
-- `build.log` — full build output after successful artifact collection.
-
-The active build log is `build/out-stable-build.log`; after successful collection it is moved to `build/out-stable/build.log`. Confirm `build-manifest.json` has the `repo_sha` you intended, then run `sha256sum --check SHA256SUMS.txt` in `build/out-stable/`.
+Release assets come from the tag build on GitHub Actions: images plus
+`SHA256SUMS.txt`, uploaded to the GitHub Release for the matching `v*` tag. The
+manifest lists every package baked into the image, so you can verify what was
+actually selected.
 
 ## Troubleshooting and recovery
 
-- **No LuCI page:** Check upstream DHCP leases and run `ifstatus lan` in the console. Verify the bridge, VLAN and link on `eth0`. Check the gateway with `ip route`.
-- **No root login:** There is no project-provided password. Set one at the local console. If a password is already set and lost, use the matching OpenWrt failsafe or password-reset procedure from the device console.
-- **Build host dependency error:** Install the missing package from the current OpenWrt host guide, then rerun preparation.
-- **Source or feed download error:** Check DNS, proxy and outbound access to `git.openwrt.org` and GitHub. The build uses pinned revisions; it should not be “fixed” by switching to a floating branch.
-- **TurboACC package missing:** Read the earliest failure in the build log and inspect the matching inputs under `patches/turboacc/`. Do not copy files from a different revision.
-- **Required config symbol missing:** Check package-feed installation, `scripts/generate-config-seed.sh` and the first Kconfig error.
-- **Build killed or out of memory:** Reduce `--jobs`, ensure swap and free disk are available, and retry with the same pinned source.
-- **New image does not boot:** Confirm the BIOS/UEFI variant, verify its checksum, inspect the console, and restore the old disk or recovery media prepared before installation.
+- **Image does not boot:** confirm BIOS vs UEFI matches the image flavor, and
+  that you wrote to the whole disk (`/dev/sdX`), not a partition (`/dev/sdX1`).
+- **No network after first boot:** the fresh-install LAN is a DHCP client on
+  `eth0`. Check the upstream router's lease table and confirm that the PVE
+  bridge reaches that LAN.
+- **Recovery:** keep the old disk or a bootable ISO until you can reach
+  LuCI/SSH on the new image. Rewriting the combined image replaces the whole
+  disk, including the partition table.
+- **Upgrade:** flash a new combined image over the same disk; settings under
+  `/etc/config` survive only if you keep the rootfs overlay. Back up
+  configuration before rewriting.
 
-Back up configuration and application data before upgrading. OpenWrt x86 upgrade behavior depends on the currently installed layout and source version; follow the matching upstream x86 instructions for the actual machine. Do not assume an image write or sysupgrade preserves settings. Keep the old image, its checksum and a tested recovery path until the new system is verified. A preserved network keeps its original LAN and WAN settings and may still serve DHCP. To switch modes, boot a fresh disk with the NIC disconnected and follow the checks above. To roll back, disconnect the NIC and boot the previous disk.
-
-Build and hosted CI results do not establish physical boot, network, upgrade or rollback compatibility. Test these on the intended device.
-
-## About
-
-The `x86/64` generic build includes TCP BBR. See the [OpenWrt revision](patches/VERIFIED_COMMIT), [integration sources](patches/README.md) and [release provenance](docs/reference/versioning.md).
+File an issue at
+https://github.com/hughzadora/openwrt-x86-64-turboacc/issues for build or
+runtime problems, and see [OpenWrt
+documentation](https://openwrt.org/docs/start) for general OpenWrt help.
 
 ## License
 
-This project inherits OpenWrt's GPL-2.0-only license for repository-owned material; see [LICENSE](LICENSE). Vendored TurboACC, MaoFan and other third-party components keep their own upstream license notices. The root license does not change their terms.
+Repository-owned material: [GPL-2.0-only](LICENSE). Third-party components:
+see their own license notices upstream; this repository does not relicense
+them.
 
 ## Acknowledgments
 
-- [OpenWrt](https://github.com/openwrt/openwrt) for the stable build system and official feeds.
-- [kenzok8/small-package](https://github.com/kenzok8/small-package) for the integrated OpenClash package.
-- [mufeng05/turboacc](https://github.com/mufeng05/turboacc) for TurboACC packages and kernel/netfilter patches.
-- [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) for the MaoFan theme.
+- [OpenWrt Project](https://openwrt.org/) — the upstream Linux operating system
+  and build system this repository forks; tag `v25.12.7`, branch
+  `openwrt-25.12`.
+- [LuCI](https://luci.openwrt.org/) — the web interface framework used for
+  administration.
+- [OpenClash](https://github.com/vernesong/OpenClash) — `luci-app-openclash`,
+  installed from the pinned third-party `small_package` feed
+  (`feeds.conf.default` pins `kenzok8/small-package.git`; the direct
+  OpenClash upstream URL is not verified from this tree).
+- TurboACC / shortcut-fe / fullcone NAT — the fullcone NAT, shortcut-fe and
+  BBR acceleration integration, including the kernel patches under
+  `target/linux/generic/hack-6.12/` and `pending-6.12/`. The tree records
+  `fullconenat` from `llccd/netfilter-full-cone-nat` (commit
+  `74c5e6f3c7faaf33ece451697537c81781781c20`) and `fullconenat-nft` from
+  `fullcone-nat-nftables/nft-fullcone.git`. `luci-app-turboacc` is Lean /
+  ImmortalWrt lineage (maintainer Tianling Shen, GPL-3.0-only). A direct
+  `chenmozhijin/turboacc` source link is not verified from this repository and
+  is therefore not used here.
+- Bootstrap — the LuCI theme supplied by the pinned OpenWrt LuCI feed.
+- [Tailscale Community
+  edition](https://tailscale.com/) — `luci-app-tailscale-community` and
+  `tailscale`, installed from the OpenWrt `luci` and `packages` feeds.
+- [ttyd](https://github.com/tsl0922/ttyd) — the web terminal shared over LuCI.
+- [miniupnpd](https://miniupnp.free.fr/) — UPnP support via
+  `miniupnpd-nftables` and `luci-app-upnp`.
 
-Exact source revisions and required notices are maintained with the pinned inputs and under `patches/`.
+No personal machine data, credentials or real network configuration is stored
+in this repository. Release assets are generated outputs and are not part of the
+source tree.

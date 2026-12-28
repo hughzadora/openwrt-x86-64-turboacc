@@ -1,3 +1,0 @@
-[global]
-exclude = ["patches/**", "build/**", "node_modules/**"]
-line-length = 120
