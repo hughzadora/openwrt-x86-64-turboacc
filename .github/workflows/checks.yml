@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Check out the event commit
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 2
           persist-credentials: false
@@ -37,3 +37,22 @@ jobs:
             [[ -f "$script" ]] || continue
             sh -n "$script"
           done
+
+      - name: Check repository-owned patch whitespace
+        run: |
+          git diff --check HEAD^ HEAD -- \
+            AGENTS.md README.md .github/workflows/checks.yml feeds.conf.default \
+            package/base-files/files/bin/config_generate \
+            package/base-files/files/etc/uci-defaults/97-package-mirror \
+            package/base-files/files/etc/uci-defaults/99-router-services \
+            package/base-files/files/etc/uci-defaults/99-router-side-router \
+            package/libs/libnftnl/patches/ \
+            package/network/utils/nftables/patches/ \
+            package/network/config/firewall4/patches/ \
+            package/network/config/firewall/patches/ \
+            package/network/utils/iptables/patches/ \
+            package/turboacc/ \
+            ':(exclude)package/turboacc/shortcut-fe/shortcut-fe/src/sfe_cm.c' \
+            target/linux/generic/hack-6.12/ \
+            target/linux/generic/pending-6.12/ \
+            target/linux/generic/config-6.12
