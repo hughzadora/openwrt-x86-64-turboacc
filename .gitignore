@@ -1,27 +1,37 @@
-# Local build state and installed tooling.
-/build/
-/node_modules/
-
-# Downloaded artifacts kept for local verification.
-firmware-*/
-
-# Legacy helper is not part of the vendored, executed integration overlay.
-/patches/turboacc/add_turboacc.sh
-
-# Agent harness local state.
-.pi/
-.claude/
-
-# Editor and OS temporary files.
+*.o
 .DS_Store
-*.swp
-*.swo
+.*.swp
+/env
+/dl
+/.config
+/.config.old
+/.toolchain_build_ver
+/bin
+/build_dir
+/staging_dir
+/tmp
+/logs
+/feeds
+/feeds.conf
+/files
+/target/linux/feeds
+/overlay
+/package/feeds
+/package/openwrt-packages
+/*.patch
+/llvm-bpf*
+key-build*
+private-key.pem
+public-key.pem
+*.orig
+*.rej
 *~
-
-# Logs.
-*.log
-build.log
-
-# Firmware binaries are release/build outputs, not source state.
-*.bin
-*.img
+.#*
+*#
+.emacs.desktop*
+TAGS*~
+git-src
+.project
+.cproject
+.ccache
+.vscode*

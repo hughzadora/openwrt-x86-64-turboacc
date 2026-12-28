@@ -1,4 +1,0 @@
-{
-  "$schema": "https://raw.githubusercontent.com/oxc-project/oxc/main/crates/oxfmt/assets/configuration_schema.json",
-  "ignorePatterns": ["build/**", "node_modules/**", "patches/**"]
-}
