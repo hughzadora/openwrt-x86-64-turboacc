@@ -14,13 +14,14 @@ This repository **is** the OpenWrt source tree, forked from
 (commit `9b2171e9c`). Only a small set of extra packages, patches and first-boot
 defaults are owned by this repository; everything else is upstream OpenWrt.
 
-[AGENTS.md](AGENTS.md) · [License](LICENSE)
+[简体中文](README.zh-CN.md) · [AGENTS.md](AGENTS.md) · [License](LICENSE)
 
 ## Contents
 
 - [Identity and attribution](#identity-and-attribution)
 - [Supported features and platforms](#supported-features-and-platforms)
 - [Download and install](#download-and-install)
+- [Continuous integration and releases](#continuous-integration-and-releases)
 - [Proxmox VE](#proxmox-ve)
 - [First boot](#first-boot)
 - [Build firmware](#build-firmware)
@@ -42,8 +43,9 @@ does not relicense third-party components.
 
 - **Platform:** generic x86-64 (BIOS and UEFI).
 - **Virtualization:** Proxmox VE side-router topology; one VirtIO LAN uplink that receives its address from upstream DHCP.
-- **Packages:** OpenClash, TurboACC (fullcone NAT, shortcut-fe, BBR),
-  Bootstrap LuCI theme, Tailscale Community, ttyd, UPnP (`miniupnpd-nftables`).
+- **Packages:** OpenClash with a pinned Meta core, TurboACC (fullcone NAT,
+  shortcut-fe, BBR), Bootstrap LuCI theme, Tailscale Community, ttyd, UPnP
+  (`miniupnpd-nftables`) and QEMU Guest Agent (`qemu-ga`).
 
 ## Download and install
 
@@ -192,7 +194,7 @@ cd openwrt-x86-64-turboacc
 
 # 2. Install the packages that live in feeds, not in this tree.
 ./scripts/feeds install -p luci luci-app-tailscale-community luci-app-ttyd luci-app-upnp
-./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables
+./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables qemu-ga
 ./scripts/feeds install -p small_package luci-app-openclash
 
 # 3. Configure. This is where you choose the packages.
@@ -204,14 +206,19 @@ make -j"$(nproc)"
 
 `make menuconfig` choices:
 
-- **Target System:** `x86/64`, **Subtarget:** `generic`.
+- **Target System:** `x86`, **Subtarget:** `64` (`x86_64`), **Target Profile:** `Generic`.
 - **LuCI:** `luci` collection, `luci-i18n-base-zh-cn` and
   each `luci-i18n-<app>-zh-cn` for the applications you keep. A LuCI without
   theme and translations is a half-finished LuCI.
 - **Applications:** `luci-app-openclash` (from the pinned `small_package`
   feed), `luci-app-turboacc`, `kmod-nft-fullcone`, `kmod-tcp-bbr`,
   `luci-app-tailscale-community`, `tailscale`, `luci-app-ttyd`, `ttyd`,
-  `luci-app-upnp`, `miniupnpd-nftables`.
+  `luci-app-upnp`, `miniupnpd-nftables`, and `qemu-ga` for QEMU/PVE guest
+  integration. The x86/64 target selects the pinned Meta `amd64-v1` core by
+  default at `/etc/openclash/core/clash_meta`; LuCI can update it online. The
+  package includes the GPL-3.0 license and records the upstream source revision.
+  A new-network first boot enables `qemu-ga`; communication requires a QEMU
+  guest agent channel. In Proxmox VE, enable the VM Guest Agent option.
 
 The images land in `bin/targets/x86/64/`:
 
@@ -233,10 +240,10 @@ every patch set in AGENTS.md before rebuilding.
 
 ## Outputs
 
-Release assets come from the tag build on GitHub Actions: images plus
-`SHA256SUMS.txt`, uploaded to the GitHub Release for the matching `v*` tag. The
-manifest lists every package baked into the image, so you can verify what was
-actually selected.
+Release assets are built and verified locally by the Owner, then manually
+uploaded to the GitHub Release for the matching `v*` tag: images plus
+`SHA256SUMS.txt`. GitHub Actions runs repository checks only. The manifest lists
+every package baked into the image, so you can verify what was actually selected.
 
 ## Troubleshooting and recovery
 
@@ -248,9 +255,11 @@ actually selected.
 - **Recovery:** keep the old disk or a bootable ISO until you can reach
   LuCI/SSH on the new image. Rewriting the combined image replaces the whole
   disk, including the partition table.
-- **Upgrade:** flash a new combined image over the same disk; settings under
-  `/etc/config` survive only if you keep the rootfs overlay. Back up
-  configuration before rewriting.
+- **Upgrade:** use the OpenWrt sysupgrade procedure supported by the running
+  image and verify which files its backup rules preserve. Writing a combined
+  image directly to the disk replaces its partition table and contents and does
+  not preserve the existing configuration. Export a configuration backup and
+  confirm a recovery path before upgrading.
 
 File an issue at
 https://github.com/hughzadora/openwrt-x86-64-turboacc/issues for build or

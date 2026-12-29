@@ -18,9 +18,11 @@ must not be edited without a stated reason:
 | Area | Path | Purpose |
 | ---- | ---- | ------- |
 | TurboACC packages | `package/turboacc/` | fullcone NAT helpers, `luci-app-turboacc`, shortcut-fe |
+| OpenClash core | `package/openclash-core-meta/` | pinned x86_64 Meta core package, GPL-3.0 license and artifact provenance |
 | Fullcone patches | `package/libs/libnftnl/patches/`, `package/network/utils/nftables/patches/`, `package/network/config/firewall4/patches/`, `package/network/config/firewall/patches/`, `package/network/utils/iptables/patches/` | fullcone NAT support in the upstream packages |
 | Kernel patches | `target/linux/generic/hack-6.12/`, `target/linux/generic/pending-6.12/` | shortcut-fe and fullcone kernel support |
 | Kernel config | `target/linux/generic/config-6.12` | keeps `CONFIG_SHORTCUT_FE` unset in the kernel |
+| x86_64 defaults | `target/linux/x86/64/target.mk` | selects the pinned OpenClash Meta core and QEMU Guest Agent by default for x86_64 images |
 | First boot | `package/base-files/files/bin/config_generate`, `package/base-files/files/etc/uci-defaults/97-package-mirror`, `.../99-router-services`, `.../99-router-side-router` | first-boot defaults and the new-network marker |
 | Third-party feed | `feeds.conf.default` | pinned `small_package` feed that provides `luci-app-openclash` |
 | Portal | `README.md`, `README.zh-CN.md` | the project portal |
@@ -71,7 +73,7 @@ Use the standard OpenWrt commands; there is no project-specific wrapper:
 ```sh
 ./scripts/feeds update -a
 ./scripts/feeds install -p luci luci-app-tailscale-community luci-app-ttyd luci-app-upnp
-./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables
+./scripts/feeds install -p packages tailscale ttyd miniupnpd-nftables qemu-ga
 ./scripts/feeds install -p small_package luci-app-openclash
 make defconfig
 make -j"$(nproc)"
@@ -79,8 +81,11 @@ make -j"$(nproc)"
 
 The configuration is the Owner's decision: run `make menuconfig`, select the
 target `x86/64` with device `generic`, and select the packages listed in the
-portal. A change that affects the built image requires a complete `make` run
-before release, and that build is Owner-driven. GitHub Actions runs only the
+portal. The x86/64 target defaults include the pinned `openclash-core-meta`
+package and `qemu-ga`; the first-boot service defaults enable `qemu-ga` on a
+new-network install. The core package carries the GPL-3.0 license and records
+both the immutable archive digest and version-matched Mihomo source commit. A change that affects the built image requires a complete
+`make` run before release, and that build is Owner-driven. GitHub Actions runs only the
 repository checks defined in `.github/workflows/checks.yml`; it must not invoke
 the inherited OpenWrt all-target matrices or publish firmware from an unrelated
 runner configuration. Release artifacts are built and verified by the Owner.
