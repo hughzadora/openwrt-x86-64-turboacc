@@ -1,0 +1,9 @@
+OpenClash Meta core (amd64-v1)
+
+Upstream artifact: https://github.com/vernesong/OpenClash/tree/10649bf295013b4d219276962ebb8a900678de6d/master/meta
+Archive: clash-linux-amd64-v1.tar.gz
+Archive SHA-256: c5212b5915dc5946439f778187edce79ff9ae4b3ecee0b10a4db6eb73b542438
+Upstream version label: alpha-gbc76c13
+Upstream source: https://github.com/MetaCubeX/mihomo/tree/bc76c1398c6e70089367a30169d0df7c7f77c42d
+License: GPL-3.0-only; see /usr/share/licenses/openclash-core-meta/LICENSE
+GPL-3.0 Corresponding Source has not yet been verified as fully available for this exact binary. Upstream Mihomo source version: bc76c1398c6e70089367a30169d0df7c7f77c42d. Before publishing any image containing this package, the Owner must confirm that the source needed to rebuild this core — including build scripts, linker flags and any compression used — can be obtained at no charge from an accessible location for as long as the binary is offered. This package does not claim bit-for-bit reproducibility from the source commit.

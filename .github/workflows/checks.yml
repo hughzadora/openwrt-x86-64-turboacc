@@ -41,7 +41,7 @@ jobs:
       - name: Check repository-owned patch whitespace
         run: |
           git diff --check HEAD^ HEAD -- \
-            AGENTS.md README.md .github/workflows/checks.yml feeds.conf.default \
+            AGENTS.md README.md README.zh-CN.md .github/workflows/checks.yml feeds.conf.default \
             package/base-files/files/bin/config_generate \
             package/base-files/files/etc/uci-defaults/97-package-mirror \
             package/base-files/files/etc/uci-defaults/99-router-services \
@@ -51,7 +51,8 @@ jobs:
             package/network/config/firewall4/patches/ \
             package/network/config/firewall/patches/ \
             package/network/utils/iptables/patches/ \
-            package/turboacc/ \
+            package/turboacc/ package/openclash-core-meta/ \
+            target/linux/x86/64/target.mk \
             ':(exclude)package/turboacc/shortcut-fe/shortcut-fe/src/sfe_cm.c' \
             target/linux/generic/hack-6.12/ \
             target/linux/generic/pending-6.12/ \

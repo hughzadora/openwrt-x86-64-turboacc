@@ -12,4 +12,5 @@ uci -q commit ttyd
 /etc/init.d/miniupnpd enable >/dev/null 2>&1 || true
 /etc/init.d/ttyd enable >/dev/null 2>&1 || true
 /etc/init.d/tailscale enable >/dev/null 2>&1 || true
+/etc/init.d/qemu-ga enable >/dev/null 2>&1 || true
 exit 0
